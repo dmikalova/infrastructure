@@ -34,6 +34,18 @@ module "healthcheck" {
   }
 }
 
+# Created by the keyforge-data stack, which owns the keyforge_data schema and
+# its role. The deck crawler on den writes the deck delta and reads the
+# refresh queue.
+module "keyforge_data_db" {
+  source = "${local.modules_dir}/gcp/secret-manager-secret-data"
+
+  project_id = local.project_id
+  secrets = {
+    keyforge_data = "keyforge-data-db"
+  }
+}
+
 # Samba keeps its own password database, so the login account's password does
 # not reach it. Chosen rather than generated: a Mac asks for it at the Finder
 # connect prompt, and a passphrase someone can read off a phone beats one that
@@ -90,6 +102,10 @@ module "host_secret" {
     # of JSON. den-user-env writes it into the env file of the quadlet. See
     # den/docs/keyforge-data.md.
     KEYFORGE_DATA_GCP_KEY = jsonencode(jsondecode(base64decode(google_service_account_key.keyforge_data.private_key)))
+    # The session pooler URL of the keyforge_data schema, for the same
+    # crawler. The crawler makes its tables at start, and DDL needs the
+    # session pooler. den-user-env writes it into the env file of the quadlet.
+    KEYFORGE_DATA_DATABASE_URL = module.keyforge_data_db.json.keyforge_data.DATABASE_URL_SESSION
     },
     # One dead-man's switch per nightly job, named after the job that pings it.
     # Merged rather than listed, so declaring a check in the kestrel stack is
@@ -157,7 +173,8 @@ resource "google_secret_manager_secret_iam_member" "den_host_reads_host_secret" 
 }
 
 # The keyforge-data deck crawler on den copies its raw store to the private
-# keyforge-cards bucket. It has its own identity, not den-host: the container
+# keyforge-cards bucket, and its index build writes to the private
+# keyforge-data bucket. It has its own identity, not den-host: the container
 # must not read the den-host secret, which holds every secret of den.
 resource "google_service_account" "keyforge_data" {
   account_id   = "keyforge-data-den"
@@ -185,6 +202,15 @@ resource "google_service_account_key" "keyforge_data" {
 # shard.
 resource "google_storage_bucket_iam_member" "keyforge_data_writes_raw" {
   bucket = "mklv-keyforge-cards"
+  member = "serviceAccount:${google_service_account.keyforge_data.email}"
+  role   = "roles/storage.objectAdmin"
+}
+
+# The bucket belongs to the keyforge-data stack. `kfdata build-index` writes
+# the deck index there every hour. objectAdmin, because the build replaces
+# manifest.json and deletes the old snapshots.
+resource "google_storage_bucket_iam_member" "keyforge_data_writes_derived" {
+  bucket = "mklv-keyforge-data"
   member = "serviceAccount:${google_service_account.keyforge_data.email}"
   role   = "roles/storage.objectAdmin"
 }
