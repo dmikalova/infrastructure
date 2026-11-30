@@ -46,6 +46,14 @@ variable "gcp_region" {
   type        = string
 }
 
+# Most services fit in 512Mi. A service that holds a large index in memory needs
+# more. Cloud Run allows up to 4Gi with one CPU.
+variable "memory" {
+  description = "Memory limit of the main container, for example 512Mi or 2Gi"
+  type        = string
+  default     = "512Mi"
+}
+
 # Uniform bucket-level access makes access all-or-nothing per bucket. An allUsers
 # grant cannot carry an IAM condition, so one prefix of the private bucket
 # cannot be made public. Public assets get their own bucket instead.
