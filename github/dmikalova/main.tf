@@ -85,6 +85,10 @@ module "repositories" {
       description = "weekly KeyForge bingo board at bingo.keyforge.cards"
       topics      = ["keyforge-cards", "mklv-deploy"]
     }
+    keyforge-chains = {
+      description = "KeyForge Chains puzzle at chains.keyforge.cards"
+      topics      = ["keyforge-cards", "mklv-deploy"]
+    }
     keyforge-data = {
       description = "shared KeyForge card data, Master Vault crawler, and query engine"
     }
