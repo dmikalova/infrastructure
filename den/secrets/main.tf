@@ -86,6 +86,10 @@ module "host_secret" {
     # through the den-user-env allowlist.
     DMIKALOVA_SSH_KEY            = local.ssh_secrets.private_key_base64
     DMIKALOVA_SSH_KEY_PASSPHRASE = local.ssh_secrets.passphrase
+    # The service account key of the keyforge-data deck crawler, as one line
+    # of JSON. den-user-env writes it into the env file of the quadlet. See
+    # den/docs/keyforge-data.md.
+    KEYFORGE_DATA_GCP_KEY = jsonencode(jsondecode(base64decode(google_service_account_key.keyforge_data.private_key)))
     },
     # One dead-man's switch per nightly job, named after the job that pings it.
     # Merged rather than listed, so declaring a check in the kestrel stack is
@@ -150,4 +154,37 @@ resource "google_secret_manager_secret_iam_member" "den_host_reads_host_secret" 
   project   = local.project_id
   role      = "roles/secretmanager.secretAccessor"
   secret_id = module.host_secret.secret_id
+}
+
+# The keyforge-data deck crawler on den copies its raw store to the private
+# keyforge-cards bucket. It has its own identity, not den-host: the container
+# must not read the den-host secret, which holds every secret of den.
+resource "google_service_account" "keyforge_data" {
+  account_id   = "keyforge-data-den"
+  description  = "The keyforge-data deck crawler on den writes its raw store to the keyforge-cards bucket"
+  display_name = "keyforge-data on den"
+  project      = local.project_id
+}
+
+# Scoped to this one account, for the reason on tofu_mints_den_host_key.
+resource "google_service_account_iam_member" "tofu_mints_keyforge_data_key" {
+  member             = "serviceAccount:${local.service_account_id}"
+  role               = "roles/iam.serviceAccountKeyAdmin"
+  service_account_id = google_service_account.keyforge_data.name
+}
+
+# Rotate with -replace. den gets the new key at its next secrets fetch.
+resource "google_service_account_key" "keyforge_data" {
+  service_account_id = google_service_account.keyforge_data.name
+
+  depends_on = [google_service_account_iam_member.tofu_mints_keyforge_data_key]
+}
+
+# The bucket belongs to the keyforge-cards stack. objectAdmin, because the
+# push replaces the open shard and the manifests, and deletes a closed open
+# shard.
+resource "google_storage_bucket_iam_member" "keyforge_data_writes_raw" {
+  bucket = "mklv-keyforge-cards"
+  member = "serviceAccount:${google_service_account.keyforge_data.email}"
+  role   = "roles/storage.objectAdmin"
 }
