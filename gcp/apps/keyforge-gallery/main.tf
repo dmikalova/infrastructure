@@ -1,4 +1,4 @@
-# keyforge-card-gallery Cloud Run service
+# keyforge-gallery Cloud Run service
 #
 # The KeyForge card gallery at gallery.keyforge.cards. The service has no
 # database. It reads the card dataset from the public keyforge-cards bucket
@@ -7,11 +7,11 @@
 # posts to.
 #
 # The stack was keyforge-card-search at search.keyforge.cards until
-# 2026-11-27. Its state moved with it, so the rename replaced the old service
-# and removed search.keyforge.cards.
+# 2026-11-27, and keyforge-card-gallery until 2026-11-30. Its state moved with
+# it each time, so each rename replaced the old service.
 
 locals {
-  app_name        = "keyforge-card-gallery"
+  app_name        = "keyforge-gallery"
   domain          = "keyforge.cards"
   discord_secrets = provider::sops::file("${local.repo_root}/secrets/discord.sops.json").data
 }

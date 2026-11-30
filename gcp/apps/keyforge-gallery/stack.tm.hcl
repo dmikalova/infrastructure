@@ -1,7 +1,7 @@
 stack {
-  name        = "keyforge-card-gallery Cloud Run"
+  name        = "keyforge-gallery Cloud Run"
   description = "Cloud Run service for the KeyForge card gallery (gallery.keyforge.cards)"
-  id          = "gcp-apps-keyforge-card-gallery"
+  id          = "gcp-apps-keyforge-gallery"
   tags        = ["google", "google-beta", "sops"]
 
   after = [
