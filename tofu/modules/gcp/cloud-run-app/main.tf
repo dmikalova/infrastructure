@@ -293,6 +293,14 @@ resource "google_cloud_run_domain_mapping" "custom" {
   spec {
     route_name = google_cloud_run_v2_service.app.name
   }
+
+  # A label change forces a new mapping, and a new mapping re-provisions the
+  # certificate with downtime. Mappings cost nothing, so they need no labels.
+  # Both elements are necessary: either one alone still forces replacement.
+  # OpenTofu warns that they are redundant. Ignore that warning.
+  lifecycle {
+    ignore_changes = [metadata[0].effective_labels, metadata[0].terraform_labels]
+  }
 }
 
 # CNAME record for subdomain (conditional)

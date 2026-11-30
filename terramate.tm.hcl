@@ -89,6 +89,12 @@ globals {
 
   # GCP Configuration
   gcp = {
+    # Billing reports group spend by these labels. Every generated google
+    # provider sets them, so all resources that support labels get them.
+    default_labels = {
+      app        = terramate.stack.path.basename
+      managed-by = "tofu"
+    }
     project_id         = "mklv-infrastructure"
     region             = "us-west1"
     service_account_id = "tofu-ci@mklv-infrastructure.iam.gserviceaccount.com"

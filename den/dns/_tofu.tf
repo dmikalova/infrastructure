@@ -26,6 +26,10 @@ locals {
   state_bucket       = "mklv-infrastructure-tfstate"
 }
 provider "google" {
+  default_labels = {
+    app        = "dns"
+    managed-by = "tofu"
+  }
   impersonate_service_account = local.service_account_id
   project                     = local.project_id
   region                      = local.gcp_region

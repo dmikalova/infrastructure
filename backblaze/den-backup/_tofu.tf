@@ -33,6 +33,10 @@ provider "b2" {
   application_key_id = provider::sops::file("${local.repo_root}/secrets/backblaze.sops.json").data.MASTER_APPLICATION_KEY_ID
 }
 provider "google" {
+  default_labels = {
+    app        = "den-backup"
+    managed-by = "tofu"
+  }
   impersonate_service_account = local.service_account_id
   project                     = local.project_id
   region                      = local.gcp_region

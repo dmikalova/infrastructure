@@ -43,12 +43,14 @@ generate_hcl "_tofu.tf" {
     }
 
     provider "google" {
+      default_labels              = global.gcp.default_labels
       impersonate_service_account = local.service_account_id
       project                     = local.project_id
       region                      = local.gcp_region
     }
 
     provider "google-beta" {
+      default_labels              = global.gcp.default_labels
       impersonate_service_account = local.service_account_id
       project                     = local.project_id
       region                      = local.gcp_region

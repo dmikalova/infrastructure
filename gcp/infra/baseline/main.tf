@@ -26,6 +26,7 @@ resource "google_project_service" "apis" {
 
   for_each = toset([
     "artifactregistry.googleapis.com", # Artifact Registry
+    "bigquery.googleapis.com",         # BigQuery (billing export)
     "billingbudgets.googleapis.com",   # Billing Budgets API
     "cloudbilling.googleapis.com",     # Cloud Billing
     "cloudscheduler.googleapis.com",   # Cloud Scheduler
@@ -61,6 +62,7 @@ module "ci_service_account" {
   iam_project_roles = {
     (google_project.main.project_id) = [
       "roles/artifactregistry.admin",          # Artifact Registry Admin
+      "roles/bigquery.admin",                  # BigQuery Admin (billing export dataset)
       "roles/billing.projectManager",          # Manage project billing
       "roles/cloudscheduler.admin",            # Cloud Scheduler Admin
       "roles/dns.admin",                       # Cloud DNS Admin
@@ -145,6 +147,23 @@ resource "google_billing_budget" "monthly" {
   lifecycle {
     ignore_changes = [all_updates_rule]
   }
+}
+
+# Billing export dataset
+# Cloud Billing writes the standard and detailed usage cost exports here.
+# Google has no API to turn the export on: enable both exports in the console
+# (Billing > Billing export > BigQuery export) and point them at this dataset.
+# The data is a few MB per year, inside the BigQuery free tier, so it has no
+# expiration.
+resource "google_bigquery_dataset" "billing_export" {
+  dataset_id    = "billing_export"
+  description   = "Cloud Billing standard and detailed usage cost export"
+  friendly_name = "Billing export"
+  location      = "US"
+  project       = google_project.main.project_id
+
+  # tofu-ci creates this dataset, so it needs its BigQuery role first.
+  depends_on = [google_project_service.apis, module.ci_service_account]
 }
 
 # SOPS Age key in Secret Manager for CI/CD SOPS decryption

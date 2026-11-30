@@ -28,6 +28,10 @@ locals {
   repo_root   = "../.."
 }
 provider "google" {
+  default_labels = {
+    app        = "mklv"
+    managed-by = "tofu"
+  }
   impersonate_service_account = "tofu-ci@mklv-infrastructure.iam.gserviceaccount.com"
   project                     = local.project_id
   region                      = local.gcp_region

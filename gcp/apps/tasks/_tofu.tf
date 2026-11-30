@@ -37,11 +37,19 @@ locals {
   service_account_id = "tofu-ci@mklv-infrastructure.iam.gserviceaccount.com"
 }
 provider "google" {
+  default_labels = {
+    app        = "tasks"
+    managed-by = "tofu"
+  }
   impersonate_service_account = local.service_account_id
   project                     = local.project_id
   region                      = local.gcp_region
 }
 provider "google-beta" {
+  default_labels = {
+    app        = "tasks"
+    managed-by = "tofu"
+  }
   impersonate_service_account = local.service_account_id
   project                     = local.project_id
   region                      = local.gcp_region
