@@ -2,11 +2,13 @@
 #
 # The daily KeyForge card-guessing game at keyfordle.keyforge.cards. It is a
 # port of KeyFordle from KFStats. Postgres holds the daily card and the daily
-# play counts. The card pool is embedded in the image.
+# play counts. The card pool is embedded in the image. The feedback button
+# posts to the Discord feedback webhook.
 
 locals {
-  app_name = "keyfordle"
-  domain   = "keyforge.cards"
+  app_name        = "keyfordle"
+  domain          = "keyforge.cards"
+  discord_secrets = provider::sops::file("${local.repo_root}/secrets/discord.sops.json").data
 }
 
 # Database
@@ -57,5 +59,8 @@ module "cloud_run" {
     # transaction pooler.
     DATABASE_URL_SESSION     = module.app_database.database_url_session
     DATABASE_URL_TRANSACTION = module.app_database.database_url_transaction
+
+    # Feedback from the site goes to the Discord feedback channel.
+    DISCORD_WEBHOOK = local.discord_secrets.FEEDBACK_WEBHOOK_URL
   }
 }
