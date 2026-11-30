@@ -59,10 +59,6 @@ module "repositories" {
       # Keeps its issues: it has open ones.
       has_issues = true
     }
-    "gallery.keyforge.cards" = {
-      description = "KeyForge card gallery at gallery.keyforge.cards"
-      topics      = ["keyforge-cards", "mklv-deploy"]
-    }
     infrastructure = {
       description = "terramate infrastructure configuration"
       topics      = ["infra-deploy", "mklv-deploy"]
@@ -91,6 +87,10 @@ module "repositories" {
     }
     keyforge-data = {
       description = "shared KeyForge card data, Master Vault crawler, and query engine"
+      topics      = ["keyforge-cards", "mklv-deploy"]
+    }
+    keyforge-gallery = {
+      description = "KeyForge card gallery at gallery.keyforge.cards"
       topics      = ["keyforge-cards", "mklv-deploy"]
     }
     kestrel = {
@@ -158,26 +158,27 @@ resource "github_user_gpg_key" "main" {
   armored_public_key = base64decode(local.gpg_secrets.public_key_base64)
 }
 
-# keyforge-card-search became gallery.keyforge.cards on 2026-11-27. The moves
-# rename the repository in place, so it keeps its history, and GitHub
-# redirects the old name.
+# keyforge-card-search became gallery.keyforge.cards on 2026-11-27, and
+# keyforge-gallery on 2026-11-30. The moves rename the repository in place, so
+# it keeps its history, and GitHub redirects the old names. The state has the
+# gallery.keyforge.cards addresses.
 
 moved {
-  from = module.repositories.github_repository.repos["keyforge-card-search"]
-  to   = module.repositories.github_repository.repos["gallery.keyforge.cards"]
+  from = module.repositories.github_repository.repos["gallery.keyforge.cards"]
+  to   = module.repositories.github_repository.repos["keyforge-gallery"]
 }
 
 moved {
-  from = module.repositories.github_repository_dependabot_security_updates.repos["keyforge-card-search"]
-  to   = module.repositories.github_repository_dependabot_security_updates.repos["gallery.keyforge.cards"]
+  from = module.repositories.github_repository_dependabot_security_updates.repos["gallery.keyforge.cards"]
+  to   = module.repositories.github_repository_dependabot_security_updates.repos["keyforge-gallery"]
 }
 
 moved {
-  from = module.repositories.github_repository_ruleset.main["keyforge-card-search"]
-  to   = module.repositories.github_repository_ruleset.main["gallery.keyforge.cards"]
+  from = module.repositories.github_repository_ruleset.main["gallery.keyforge.cards"]
+  to   = module.repositories.github_repository_ruleset.main["keyforge-gallery"]
 }
 
 moved {
-  from = module.repositories.github_actions_secret.deploy_secrets["keyforge-card-search:PKG_READ_TOKEN"]
-  to   = module.repositories.github_actions_secret.deploy_secrets["gallery.keyforge.cards:PKG_READ_TOKEN"]
+  from = module.repositories.github_actions_secret.deploy_secrets["gallery.keyforge.cards:PKG_READ_TOKEN"]
+  to   = module.repositories.github_actions_secret.deploy_secrets["keyforge-gallery:PKG_READ_TOKEN"]
 }
