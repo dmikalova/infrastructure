@@ -89,6 +89,10 @@ module "repositories" {
       description = "shared KeyForge card data, Master Vault crawler, and query engine"
       topics      = ["keyforge-cards", "mklv-deploy"]
     }
+    keyforge-decks = {
+      description = "KeyForge deck gallery at decks.keyforge.cards"
+      topics      = ["keyforge-cards", "mklv-deploy"]
+    }
     keyforge-gallery = {
       description = "KeyForge card gallery at gallery.keyforge.cards"
       topics      = ["keyforge-cards", "mklv-deploy"]
