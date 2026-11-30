@@ -136,9 +136,11 @@ resource "google_monitoring_alert_policy" "rate_limit" {
   conditions {
     display_name = "A client IP is rate limited"
 
+    # evaluation_missing_data needs a non-zero duration. One minute adds little
+    # delay to a window of 5 minutes or more.
     condition_threshold {
       comparison              = "COMPARISON_GT"
-      duration                = "0s"
+      duration                = "60s"
       evaluation_missing_data = "EVALUATION_MISSING_DATA_INACTIVE"
       filter                  = "resource.type=\"cloud_run_revision\" AND metric.type=\"logging.googleapis.com/user/${google_logging_metric.rate_limit.name}\""
       threshold_value         = 0
@@ -178,9 +180,11 @@ resource "google_monitoring_alert_policy" "request_surge" {
   conditions {
     display_name = "More than ${local.request_surge_count} requests in an hour"
 
+    # evaluation_missing_data needs a non-zero duration. One minute adds little
+    # delay to a window of 5 minutes or more.
     condition_threshold {
       comparison              = "COMPARISON_GT"
-      duration                = "0s"
+      duration                = "60s"
       evaluation_missing_data = "EVALUATION_MISSING_DATA_INACTIVE"
       filter                  = "resource.type=\"cloud_run_revision\" AND metric.type=\"run.googleapis.com/request_count\""
       threshold_value         = local.request_surge_count
@@ -221,9 +225,11 @@ resource "google_monitoring_alert_policy" "public_bucket_egress" {
   conditions {
     display_name = "More than 3 GB sent in a day"
 
+    # evaluation_missing_data needs a non-zero duration. One minute adds little
+    # delay to a window of 5 minutes or more.
     condition_threshold {
       comparison              = "COMPARISON_GT"
-      duration                = "0s"
+      duration                = "60s"
       evaluation_missing_data = "EVALUATION_MISSING_DATA_INACTIVE"
       filter                  = "resource.type=\"gcs_bucket\" AND metric.type=\"storage.googleapis.com/network/sent_bytes_count\" AND resource.label.bucket_name=ends_with(\"-public\")"
       threshold_value         = local.public_egress_bytes
