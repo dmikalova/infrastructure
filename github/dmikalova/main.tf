@@ -160,24 +160,25 @@ resource "github_user_gpg_key" "main" {
 
 # keyforge-card-search became gallery.keyforge.cards on 2026-11-27, and
 # keyforge-gallery on 2026-11-30. The moves rename the repository in place, so
-# it keeps its history, and GitHub redirects the old names.
+# it keeps its history, and GitHub redirects the old names. The state has the
+# gallery.keyforge.cards addresses.
 
 moved {
-  from = module.repositories.github_repository.repos["keyforge-card-search"]
+  from = module.repositories.github_repository.repos["gallery.keyforge.cards"]
   to   = module.repositories.github_repository.repos["keyforge-gallery"]
 }
 
 moved {
-  from = module.repositories.github_repository_dependabot_security_updates.repos["keyforge-card-search"]
+  from = module.repositories.github_repository_dependabot_security_updates.repos["gallery.keyforge.cards"]
   to   = module.repositories.github_repository_dependabot_security_updates.repos["keyforge-gallery"]
 }
 
 moved {
-  from = module.repositories.github_repository_ruleset.main["keyforge-card-search"]
+  from = module.repositories.github_repository_ruleset.main["gallery.keyforge.cards"]
   to   = module.repositories.github_repository_ruleset.main["keyforge-gallery"]
 }
 
 moved {
-  from = module.repositories.github_actions_secret.deploy_secrets["keyforge-card-search:PKG_READ_TOKEN"]
+  from = module.repositories.github_actions_secret.deploy_secrets["gallery.keyforge.cards:PKG_READ_TOKEN"]
   to   = module.repositories.github_actions_secret.deploy_secrets["keyforge-gallery:PKG_READ_TOKEN"]
 }
