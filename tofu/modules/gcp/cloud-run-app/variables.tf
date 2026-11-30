@@ -24,6 +24,14 @@ variable "bucket_lifecycle_rules" {
   default = []
 }
 
+# A rename of an app replaces its service. Turn the protection off in one apply,
+# and then rename it in the next.
+variable "deletion_protection" {
+  description = "Whether Terraform refuses to destroy the Cloud Run service"
+  type        = bool
+  default     = true
+}
+
 variable "domain" {
   description = "Parent domain for the app. When set, creates a domain mapping and DNS record. Use subdomain to customize the prefix, or set subdomain=\"\" for apex domain."
   type        = string

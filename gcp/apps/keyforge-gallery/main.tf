@@ -11,7 +11,7 @@
 # it each time, so each rename replaced the old service.
 
 locals {
-  app_name        = "keyforge-gallery"
+  app_name        = "keyforge-card-gallery"
   domain          = "keyforge.cards"
   discord_secrets = provider::sops::file("${local.repo_root}/secrets/discord.sops.json").data
 }
@@ -24,11 +24,14 @@ locals {
 module "cloud_run" {
   source = "${local.modules_dir}/gcp/cloud-run-app"
 
-  app_name       = local.app_name
-  subdomain      = "gallery"
-  domain         = local.domain
-  gcp_project_id = local.project_id
-  gcp_region     = local.gcp_region
+  # Off for the rename to keyforge-gallery. The service keeps its old name in
+  # this apply, and the next apply replaces it.
+  deletion_protection = false
+  app_name            = local.app_name
+  subdomain           = "gallery"
+  domain              = local.domain
+  gcp_project_id      = local.project_id
+  gcp_region          = local.gcp_region
 
   env_vars = {
     DATASET_URL = "https://storage.googleapis.com/mklv-keyforge-cards-public/data/latest.json"

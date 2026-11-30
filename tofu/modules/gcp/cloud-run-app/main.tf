@@ -111,10 +111,11 @@ resource "google_storage_bucket_iam_member" "public_storage" {
 # Cloud Run Service
 
 resource "google_cloud_run_v2_service" "app" {
-  ingress  = "INGRESS_TRAFFIC_ALL"
-  location = var.gcp_region
-  name     = var.app_name
-  project  = var.gcp_project_id
+  deletion_protection = var.deletion_protection
+  ingress             = "INGRESS_TRAFFIC_ALL"
+  location            = var.gcp_region
+  name                = var.app_name
+  project             = var.gcp_project_id
 
   labels = {
     warm = tostring(var.warm)
