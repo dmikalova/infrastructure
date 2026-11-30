@@ -24,13 +24,11 @@ locals {
 module "cloud_run" {
   source = "${local.modules_dir}/gcp/cloud-run-app"
 
-  # Off for the rename to keyforge-gallery. Turn it on again after the rename.
-  deletion_protection = false
-  app_name            = local.app_name
-  subdomain           = "gallery"
-  domain              = local.domain
-  gcp_project_id      = local.project_id
-  gcp_region          = local.gcp_region
+  app_name       = local.app_name
+  subdomain      = "gallery"
+  domain         = local.domain
+  gcp_project_id = local.project_id
+  gcp_region     = local.gcp_region
 
   env_vars = {
     DATASET_URL = "https://storage.googleapis.com/mklv-keyforge-cards-public/data/latest.json"
