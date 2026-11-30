@@ -91,6 +91,7 @@ module "repositories" {
     }
     keyforge-data = {
       description = "shared KeyForge card data, Master Vault crawler, and query engine"
+      topics      = ["keyforge-cards", "mklv-deploy"]
     }
     kestrel = {
       description = "dead-man's switch watcher: jobs ping it, it says so in Discord when they stop"
