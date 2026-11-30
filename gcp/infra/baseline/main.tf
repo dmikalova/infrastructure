@@ -79,6 +79,23 @@ module "ci_service_account" {
   }
 }
 
+# Project metadata permission for the CI service account
+# The default labels apply to the project too. No narrow predefined role can
+# update project metadata, so this custom role holds only that permission.
+resource "google_project_iam_custom_role" "project_label_updater" {
+  description = "Update project metadata, such as labels"
+  permissions = ["resourcemanager.projects.update"]
+  project     = google_project.main.project_id
+  role_id     = "projectLabelUpdater"
+  title       = "Project Label Updater"
+}
+
+resource "google_project_iam_member" "ci_project_label_updater" {
+  member  = module.ci_service_account.iam_email
+  project = google_project.main.project_id
+  role    = google_project_iam_custom_role.project_label_updater.name
+}
+
 # Grant billing budgets permission to CI service account
 resource "google_billing_account_iam_member" "ci_budgets_admin" {
   billing_account_id = local.billing_account_id
