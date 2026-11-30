@@ -24,3 +24,8 @@ output "state_bucket_url" {
   description = "Tofu state bucket URL"
   value       = module.state_bucket.url
 }
+
+output "alerts_topic_id" {
+  description = "The Pub/Sub topic that the budget and the alert policies publish to"
+  value       = google_pubsub_topic.alerts.id
+}

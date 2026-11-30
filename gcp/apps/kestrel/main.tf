@@ -125,6 +125,10 @@ module "cloud_run" {
     # the module output, because the module mounts this secret and reading it
     # back would be a cycle. The name is fixed by the module.
     SWEEP_SERVICE_ACCOUNT = "${local.app_name}-scheduler@${local.project_id}.iam.gserviceaccount.com"
+    # The Pub/Sub push of the GCP alerts (gcp/infra/alerting). Both are composed
+    # for the same reason as the sweep account: no cross-stack read is needed.
+    ALERT_AUDIENCE        = "${local.base_url}/api/alert"
+    ALERT_SERVICE_ACCOUNT = "alerts-push@${local.project_id}.iam.gserviceaccount.com"
   }
 }
 

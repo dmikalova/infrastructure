@@ -1,5 +1,6 @@
 # GCP Baseline Configuration
-# Creates: project, APIs, CI/CD service account, state bucket, budget alerts
+# Creates: project, APIs, CI/CD service account, state bucket, budget alerts,
+# the alerts topic
 
 locals {
   age_secrets        = provider::sops::file("${local.repo_root}/secrets/age.sops.json").data
@@ -33,6 +34,9 @@ resource "google_project_service" "apis" {
     "dns.googleapis.com",              # Cloud DNS
     "iam.googleapis.com",              # IAM
     "iamcredentials.googleapis.com",   # IAM Credentials (for WIF)
+    "logging.googleapis.com",          # Cloud Logging (log-based metrics)
+    "monitoring.googleapis.com",       # Cloud Monitoring (alert policies)
+    "pubsub.googleapis.com",           # Pub/Sub (the alerts topic)
     "run.googleapis.com",              # Cloud Run
     "secretmanager.googleapis.com",    # Secret Manager
   ])
@@ -70,6 +74,9 @@ module "ci_service_account" {
       "roles/iam.serviceAccountAdmin",         # Manage service accounts
       "roles/iam.serviceAccountUser",          # Act as service accounts (for Cloud Run)
       "roles/iam.workloadIdentityPoolAdmin",   # Manage WIF pools
+      "roles/logging.configWriter",            # Log-based metrics for alerts
+      "roles/monitoring.editor",               # Alert policies and notification channels
+      "roles/pubsub.admin",                    # The alerts topic and its subscription
       "roles/resourcemanager.projectIamAdmin", # Manage project IAM
       "roles/run.admin",                       # Cloud Run Admin
       "roles/secretmanager.admin",             # Secret Manager Admin
@@ -128,16 +135,41 @@ module "state_bucket" {
   }
 }
 
+# Alerts topic
+# Cloud Billing budgets and Cloud Monitoring alert policies publish here. A push
+# subscription in gcp/infra/alerting sends each message to kestrel, which posts
+# it to Discord. The topic is in this stack because the budget is.
+resource "google_pubsub_topic" "alerts" {
+  name    = "alerts"
+  project = google_project.main.project_id
+
+  # Undelivered alerts are kept a day. An older alert is no longer news.
+  message_retention_duration = "86400s"
+
+  depends_on = [google_project_service.apis]
+}
+
+# Cloud Billing publishes the budget notifications as this account.
+resource "google_pubsub_topic_iam_member" "alerts_budget_publisher" {
+  member  = "serviceAccount:billing-budget-alert@system.gserviceaccount.com"
+  project = google_project.main.project_id
+  role    = "roles/pubsub.publisher"
+  topic   = google_pubsub_topic.alerts.name
+}
+
 # Budget alerts
 # Billing account budget (covers all projects under this billing account)
 resource "google_billing_budget" "monthly" {
   billing_account = local.billing_account_id
   display_name    = "billing-account-monthly-budget"
 
+  # The email to the billing admins stays. The topic also sends each update to
+  # kestrel, which posts a threshold to Discord once.
   all_updates_rule {
     disable_default_iam_recipients   = false
     enable_project_level_recipients  = false
     monitoring_notification_channels = []
+    pubsub_topic                     = google_pubsub_topic.alerts.id
     schema_version                   = "1.0"
   }
 
@@ -161,11 +193,6 @@ resource "google_billing_budget" "monthly" {
   threshold_rules {
     spend_basis       = "CURRENT_SPEND"
     threshold_percent = 1.0
-  }
-
-  # Workaround for https://github.com/hashicorp/terraform-provider-google/issues/8444
-  lifecycle {
-    ignore_changes = [all_updates_rule]
   }
 }
 
