@@ -54,12 +54,6 @@ resource "google_cloud_run_domain_mapping" "subdomains" {
   spec {
     route_name = module.cloud_run.service_name
   }
-
-  # Same reason as the cloud-run-app module's domain mapping: a label change
-  # forces a new mapping and a new certificate.
-  lifecycle {
-    ignore_changes = [metadata[0].effective_labels, metadata[0].terraform_labels]
-  }
 }
 
 resource "google_dns_record_set" "subdomains" {
