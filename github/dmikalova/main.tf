@@ -97,6 +97,10 @@ module "repositories" {
       description = "KeyForge card gallery at gallery.keyforge.cards"
       topics      = ["keyforge-cards", "mklv-deploy"]
     }
+    keyforge-learn = {
+      description = "KeyForge learn-to-play guide and rules glossary at learn.keyforge.cards"
+      topics      = ["keyforge-cards", "mklv-deploy"]
+    }
     kestrel = {
       description = "dead-man's switch watcher: jobs ping it, it says so in Discord when they stop"
       topics      = ["mklv-deploy", "mklv-tech"]
