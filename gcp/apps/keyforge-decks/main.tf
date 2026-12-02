@@ -32,8 +32,9 @@ module "keyforge_data_db" {
 # Cloud Run
 #
 # The module maps decks.keyforge.cards and creates its CNAME in the
-# keyforge-cards managed zone. The deck index needs about 1.5 GiB of memory,
-# so the service gets 2Gi. GOMEMLIMIT keeps the Go heap below the limit.
+# keyforge-cards managed zone. The deck index of 3.6M decks has a heap of
+# about 1.3 GiB, but the snapshot load peaks at about 3 GB, so the service
+# gets 4Gi. GOMEMLIMIT keeps the Go heap below the limit.
 
 module "cloud_run" {
   source = "${local.modules_dir}/gcp/cloud-run-app"
@@ -43,12 +44,12 @@ module "cloud_run" {
   domain         = local.domain
   gcp_project_id = local.project_id
   gcp_region     = local.gcp_region
-  memory         = "2Gi"
+  memory         = "4Gi"
 
   env_vars = {
     DATASET_URL    = "https://storage.googleapis.com/mklv-keyforge-cards-public/data/latest.json"
     DECK_INDEX_URL = "gs://mklv-keyforge-data/decks/index/manifest.json"
-    GOMEMLIMIT     = "1800MiB"
+    GOMEMLIMIT     = "3500MiB"
   }
 
   secrets = {
