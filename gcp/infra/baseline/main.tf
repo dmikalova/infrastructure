@@ -26,6 +26,7 @@ resource "google_project_service" "apis" {
   service            = each.value
 
   for_each = toset([
+    "apikeys.googleapis.com",          # API Keys (the PageSpeed key)
     "artifactregistry.googleapis.com", # Artifact Registry
     "bigquery.googleapis.com",         # BigQuery (billing export)
     "billingbudgets.googleapis.com",   # Billing Budgets API
@@ -36,6 +37,7 @@ resource "google_project_service" "apis" {
     "iamcredentials.googleapis.com",   # IAM Credentials (for WIF)
     "logging.googleapis.com",          # Cloud Logging (log-based metrics)
     "monitoring.googleapis.com",       # Cloud Monitoring (alert policies)
+    "pagespeedonline.googleapis.com",  # PageSpeed Insights (Lighthouse scores)
     "pubsub.googleapis.com",           # Pub/Sub (the alerts topic)
     "run.googleapis.com",              # Cloud Run
     "secretmanager.googleapis.com",    # Secret Manager
@@ -80,6 +82,7 @@ module "ci_service_account" {
       "roles/resourcemanager.projectIamAdmin", # Manage project IAM
       "roles/run.admin",                       # Cloud Run Admin
       "roles/secretmanager.admin",             # Secret Manager Admin
+      "roles/serviceusage.apiKeysAdmin",       # Manage API keys
       "roles/serviceusage.serviceUsageAdmin",  # Enable/disable APIs
       "roles/storage.admin",                   # Manage GCS buckets
     ]
@@ -221,6 +224,34 @@ module "sops_age_key" {
   secrets = {
     "sops-age-key" = base64decode(local.age_secrets.keys_file_base64)
   }
+}
+
+# PageSpeed Insights API key for Lighthouse scores of the public sites
+# The key can call only the PageSpeed API. It reads public pages and has no
+# access to project data.
+resource "google_apikeys_key" "pagespeed" {
+  display_name = "PageSpeed Insights"
+  name         = "pagespeed"
+  project      = google_project.main.project_id
+
+  restrictions {
+    api_targets {
+      service = "pagespeedonline.googleapis.com"
+    }
+  }
+
+  depends_on = [google_project_service.apis, module.ci_service_account]
+}
+
+# The project-standards pagespeed mage target reads this secret.
+module "pagespeed_secret" {
+  source = "${local.modules_dir}/gcp/secret-manager-project-secret"
+
+  data = {
+    PAGESPEED_API_KEY = google_apikeys_key.pagespeed.key_string
+  }
+  project_id = google_project.main.project_id
+  secret_id  = "pagespeed"
 }
 
 
