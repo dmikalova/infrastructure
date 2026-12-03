@@ -1,7 +1,8 @@
 # keyforge-data
 #
-# keyforge-data owns all KeyForge data: the cards and the decks. This stack
-# has no Cloud Run service yet. data.keyforge.cards comes later.
+# keyforge-data owns all KeyForge data: the cards and the decks. The Cloud Run
+# service data.keyforge.cards serves the deck refresh queue and reads the new
+# decks of Master Vault (kfdata serve). den runs the deck backfill.
 #
 # - The keyforge_data schema holds deck_delta and deck_refresh. The deck
 #   crawler on den writes them. The decks site reads deck_delta and adds rows
@@ -12,7 +13,9 @@
 # See keyforge-data/docs/adr/0009-deck-catalog-is-an-in-memory-roaring-index.md.
 
 locals {
-  app_name = "keyforge-data"
+  app_name  = "keyforge-data"
+  domain    = "keyforge.cards"
+  subdomain = "data"
 }
 
 # Database
@@ -85,4 +88,65 @@ resource "google_storage_bucket" "data" {
   versioning {
     enabled = false
   }
+}
+
+# Cloud Run
+#
+# data.keyforge.cards runs `kfdata serve` with request billing. POST /run
+# drains the refresh queue, and the scheduled job adds the read of the new
+# decks every 10 minutes. The work runs inside the request, under the 300 s
+# request timeout. The decks site calls /run after it adds a request. The
+# service checks the Google ID token of each call against
+# KFDATA_RUN_CALLERS.
+#
+# One instance at most: the service is one Master Vault client, and its
+# learned pace is one file in the bucket.
+
+module "cloud_run" {
+  source = "${local.modules_dir}/gcp/cloud-run-app"
+
+  app_name           = local.app_name
+  subdomain          = local.subdomain
+  domain             = local.domain
+  gcp_project_id     = local.project_id
+  gcp_region         = local.gcp_region
+  memory             = "1Gi"
+  max_instance_count = 1
+
+  env_vars = {
+    KFDATA_RUN_CALLERS = join(",", [
+      "${local.app_name}-scheduler@${local.project_id}.iam.gserviceaccount.com",
+      "keyforge-decks-run@${local.project_id}.iam.gserviceaccount.com",
+    ])
+  }
+
+  secrets = {
+    # deckdb runs the migration and the queue, so the service uses the
+    # session pooler, as the crawler on den does.
+    KFDATA_DATABASE_URL = module.app_database.database_url_session
+  }
+
+  scheduled_jobs = [
+    {
+      name     = "tail"
+      schedule = "*/10 * * * *"
+      path     = "/run?tail=1"
+    },
+  ]
+}
+
+# The service writes its records, its linked objects, and its pacer state
+# to gs://mklv-keyforge-cards/raw/mv-live, and reads the stored accolades
+# under raw/mv. The keyforge-cards stack owns that bucket.
+resource "google_storage_bucket_iam_member" "writes_raw" {
+  bucket = "mklv-keyforge-cards"
+  member = "serviceAccount:${module.cloud_run.service_account_email}"
+  role   = "roles/storage.objectAdmin"
+}
+
+# The service reads the deck IDs of the current deck index.
+resource "google_storage_bucket_iam_member" "reads_deck_index" {
+  bucket = google_storage_bucket.data.name
+  member = "serviceAccount:${module.cloud_run.service_account_email}"
+  role   = "roles/storage.objectViewer"
 }
