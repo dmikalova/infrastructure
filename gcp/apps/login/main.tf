@@ -1,16 +1,22 @@
 # login Cloud Run service
 #
-# Multi-domain login portal using Supabase Auth for Google OAuth.
+# The accounts of keyforge.cards: sign-in with Google, Discord or an email
+# link at login.keyforge.cards, and the admin hub at admin.keyforge.cards.
+# Both hosts are the same service. The service keeps its users and sessions
+# in the login schema of the mklv database.
 
 locals {
-  app_name         = "login"
-  gcp_secrets      = provider::sops::file("${local.repo_root}/secrets/gcp.sops.json").data
-  supabase_secrets = provider::sops::file("${local.repo_root}/secrets/supabase.sops.json").data
+  app_name = "login"
+  domain   = "keyforge.cards"
 
-  primary_domain = "mklv.tech"
-  additional_domains = [
-    "keyforge.cards",
-  ]
+  # Both hosts map to the one service. login.mklv.tech is gone: the tasks
+  # app that used it lost its login on purpose.
+  hosts = toset(["login", "admin"])
+
+  discord_secrets = provider::sops::file("${local.repo_root}/secrets/discord.sops.json").data
+  gcp_secrets     = provider::sops::file("${local.repo_root}/secrets/gcp.sops.json").data
+  login_secrets   = provider::sops::file("${local.repo_root}/secrets/login.sops.json").data
+  ses_secrets     = module.ses_secret.json.ses
 }
 
 # Database
@@ -22,9 +28,8 @@ module "supabase_config" {
   secret_name = "supabase-mklv"
 }
 
-# Configure postgresql provider with session pooler
 # Session pooler (port 5432): IPv4 + prepared statements - required for Terraform DDL
-# Transaction pooler (port 6543): IPv4, no prepared statements - used for app runtimeprovider "postgresql" {
+# Transaction pooler (port 6543): IPv4, no prepared statements - used for app runtime
 provider "postgresql" {
   connect_timeout = 15
   database        = module.supabase_config.values.db_name
@@ -45,34 +50,75 @@ module "app_database" {
   supabase_region      = module.supabase_config.values.region
 }
 
+# Secrets
+
+# The key encryption key seals the access token signing keys in the
+# database, and the sign-in flow cookies. No person chose it, so tofu makes
+# it (ADR 0002).
+resource "random_password" "kek" {
+  length  = 64
+  special = false
+}
+
+# The send-only SES key, made by the aws/ses stack.
+module "ses_secret" {
+  source = "${local.modules_dir}/gcp/secret-manager-secret-data"
+
+  project_id = local.project_id
+  secrets = {
+    ses = "login-ses"
+  }
+}
+
 # Cloud Run
+#
+# The custom domains are below, not in the module, because the service has
+# two hosts.
 
 module "cloud_run" {
   source = "${local.modules_dir}/gcp/cloud-run-app"
 
   app_name       = local.app_name
-  domain         = local.primary_domain
   gcp_project_id = local.project_id
   gcp_region     = local.gcp_region
 
   secrets = {
+    # CI reads the session URL to apply db/schema.hcl. The app uses the
+    # transaction pooler.
     DATABASE_URL_SESSION     = module.app_database.database_url_session
     DATABASE_URL_TRANSACTION = module.app_database.database_url_transaction
-    GOOGLE_CLIENT_ID         = local.gcp_secrets.LOGIN_GOOGLE_CLIENT_ID
-    SUPABASE_JWT_KEY         = local.supabase_secrets.SUPABASE_MKLV_JWT_KEY
-    SUPABASE_PUBLISHABLE_KEY = module.supabase_config.values.publishable_key
-    SUPABASE_URL             = module.supabase_config.values.url
+
+    KEY_ENCRYPTION_KEY = random_password.kek.result
+
+    GOOGLE_CLIENT_ID      = local.gcp_secrets.LOGIN_GOOGLE_CLIENT_ID
+    GOOGLE_CLIENT_SECRET  = local.gcp_secrets.LOGIN_GOOGLE_CLIENT_SECRET
+    DISCORD_CLIENT_ID     = local.discord_secrets.LOGIN_DISCORD_CLIENT_ID
+    DISCORD_CLIENT_SECRET = local.discord_secrets.LOGIN_DISCORD_CLIENT_SECRET
+    SES_ACCESS_KEY_ID     = local.ses_secrets.SES_ACCESS_KEY_ID
+    SES_SECRET_ACCESS_KEY = local.ses_secrets.SES_SECRET_ACCESS_KEY
+
+    # The user IDs of the admins, comma-separated.
+    ADMIN_USER_IDS = local.login_secrets.ADMIN_USER_IDS
   }
 }
 
-# Additional Domain Mappings
+# Domain mappings
 
-# Domain mappings for additional domains
-resource "google_cloud_run_domain_mapping" "additional" {
-  for_each = toset(local.additional_domains)
+moved {
+  from = google_cloud_run_domain_mapping.additional["keyforge.cards"]
+  to   = google_cloud_run_domain_mapping.host["login"]
+}
+
+moved {
+  from = google_dns_record_set.additional["keyforge.cards"]
+  to   = google_dns_record_set.host["login"]
+}
+
+resource "google_cloud_run_domain_mapping" "host" {
+  for_each = local.hosts
 
   location = local.gcp_region
-  name     = "${local.app_name}.${each.value}"
+  name     = "${each.value}.${local.domain}"
   project  = local.project_id
 
   metadata {
@@ -84,12 +130,11 @@ resource "google_cloud_run_domain_mapping" "additional" {
   }
 }
 
-# CNAME records for additional domains
-resource "google_dns_record_set" "additional" {
-  for_each = toset(local.additional_domains)
+resource "google_dns_record_set" "host" {
+  for_each = local.hosts
 
-  managed_zone = replace(each.value, ".", "-")
-  name         = "${local.app_name}.${each.value}."
+  managed_zone = replace(local.domain, ".", "-")
+  name         = "${each.value}.${local.domain}."
   project      = local.project_id
   rrdatas      = ["ghs.googlehosted.com."]
   ttl          = 300
