@@ -49,7 +49,9 @@ module "cloud_run" {
   env_vars = {
     DATASET_URL    = "https://storage.googleapis.com/mklv-keyforge-cards-public/data/latest.json"
     DECK_INDEX_URL = "gs://mklv-keyforge-data/decks/index/manifest.json"
-    GOMEMLIMIT     = "3500MiB"
+    # The site wakes data.keyforge.cards after it adds a refresh request.
+    DATA_RUN_URL = "https://data.keyforge.cards/run"
+    GOMEMLIMIT   = "3500MiB"
   }
 
   secrets = {

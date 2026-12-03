@@ -73,21 +73,11 @@ module "database_secret" {
 # snapshot, so the bucket has none. The den/secrets stack grants the den
 # crawler write access.
 
-resource "google_storage_bucket" "data" {
-  force_destroy               = false
-  location                    = local.gcp_region
-  name                        = "mklv-${local.app_name}"
-  project                     = local.project_id
-  public_access_prevention    = "enforced"
-  uniform_bucket_level_access = true
-
-  soft_delete_policy {
-    retention_duration_seconds = 0
-  }
-
-  versioning {
-    enabled = false
-  }
+# The Cloud Run module owns the bucket mklv-keyforge-data (bucket_soft_delete
+# off). It was google_storage_bucket.data before the service.
+moved {
+  from = google_storage_bucket.data
+  to   = module.cloud_run.google_storage_bucket.bucket
 }
 
 # Cloud Run
@@ -112,6 +102,7 @@ module "cloud_run" {
   gcp_region         = local.gcp_region
   memory             = "1Gi"
   max_instance_count = 1
+  bucket_soft_delete = false
 
   env_vars = {
     KFDATA_RUN_CALLERS = join(",", [
@@ -142,11 +133,4 @@ resource "google_storage_bucket_iam_member" "writes_raw" {
   bucket = "mklv-keyforge-cards"
   member = "serviceAccount:${module.cloud_run.service_account_email}"
   role   = "roles/storage.objectAdmin"
-}
-
-# The service reads the deck IDs of the current deck index.
-resource "google_storage_bucket_iam_member" "reads_deck_index" {
-  bucket = google_storage_bucket.data.name
-  member = "serviceAccount:${module.cloud_run.service_account_email}"
-  role   = "roles/storage.objectViewer"
 }

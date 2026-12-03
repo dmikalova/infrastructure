@@ -1,6 +1,6 @@
 output "bucket_name" {
   description = "Private GCS bucket for derived data"
-  value       = google_storage_bucket.data.name
+  value       = module.cloud_run.bucket_name
 }
 
 output "database_secret_id" {

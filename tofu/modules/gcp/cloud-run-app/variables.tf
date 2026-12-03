@@ -26,6 +26,12 @@ variable "bucket_lifecycle_rules" {
 
 # A rename of an app replaces its service. Turn the protection off in one apply,
 # and then rename it in the next.
+variable "bucket_soft_delete" {
+  description = "Keep deleted objects of the bucket for the default soft delete time. False turns soft delete off, for a bucket of derived data that a build can make again."
+  type        = bool
+  default     = true
+}
+
 variable "deletion_protection" {
   description = "Whether Terraform refuses to destroy the Cloud Run service"
   type        = bool

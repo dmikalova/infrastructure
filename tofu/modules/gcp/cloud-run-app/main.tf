@@ -46,6 +46,13 @@ resource "google_storage_bucket" "bucket" {
   public_access_prevention    = "enforced"
   uniform_bucket_level_access = true
 
+  dynamic "soft_delete_policy" {
+    for_each = var.bucket_soft_delete ? [] : [1]
+    content {
+      retention_duration_seconds = 0
+    }
+  }
+
   dynamic "lifecycle_rule" {
     for_each = var.bucket_lifecycle_rules
     content {
