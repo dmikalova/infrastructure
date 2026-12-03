@@ -121,6 +121,7 @@ module "repositories" {
     }
     mklv-ui = {
       description = "shared UI framework for templ, Datastar and Tailwind sites, starting with themes"
+      topics      = ["mklv-deploy"]
     }
     "mklv.tech" = {
       description = "warming service and landing page for mklv.tech"
