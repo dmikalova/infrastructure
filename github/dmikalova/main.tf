@@ -67,10 +67,6 @@ module "repositories" {
       description = "landing pages for keyforge.cards and its subdomains"
       topics      = ["keyforge-cards", "mklv-deploy"]
     }
-    keyfordle = {
-      description = "daily KeyForge card-guessing game at keyfordle.keyforge.cards"
-      topics      = ["keyforge-cards", "mklv-deploy"]
-    }
     keyforge-amasser = {
       # Off: not on the standards yet. It moved here from keyforge-scripts.
       conform     = false
@@ -99,6 +95,10 @@ module "repositories" {
     }
     keyforge-learn = {
       description = "KeyForge learn-to-play guide and rules glossary at learn.keyforge.cards"
+      topics      = ["keyforge-cards", "mklv-deploy"]
+    }
+    keyforge-wordle = {
+      description = "daily KeyForge card-guessing game at keyfordle.keyforge.cards"
       topics      = ["keyforge-cards", "mklv-deploy"]
     }
     kestrel = {
@@ -190,4 +190,28 @@ moved {
 moved {
   from = module.repositories.github_actions_secret.deploy_secrets["gallery.keyforge.cards:PKG_READ_TOKEN"]
   to   = module.repositories.github_actions_secret.deploy_secrets["keyforge-gallery:PKG_READ_TOKEN"]
+}
+
+# keyfordle became keyforge-wordle on 2026-12-03. The moves rename the
+# repository in place, so it keeps its history, and GitHub redirects the old
+# name. The site keeps keyfordle.keyforge.cards.
+
+moved {
+  from = module.repositories.github_repository.repos["keyfordle"]
+  to   = module.repositories.github_repository.repos["keyforge-wordle"]
+}
+
+moved {
+  from = module.repositories.github_repository_dependabot_security_updates.repos["keyfordle"]
+  to   = module.repositories.github_repository_dependabot_security_updates.repos["keyforge-wordle"]
+}
+
+moved {
+  from = module.repositories.github_repository_ruleset.main["keyfordle"]
+  to   = module.repositories.github_repository_ruleset.main["keyforge-wordle"]
+}
+
+moved {
+  from = module.repositories.github_actions_secret.deploy_secrets["keyfordle:PKG_READ_TOKEN"]
+  to   = module.repositories.github_actions_secret.deploy_secrets["keyforge-wordle:PKG_READ_TOKEN"]
 }

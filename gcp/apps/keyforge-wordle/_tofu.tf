@@ -4,7 +4,7 @@ terraform {
   required_version = ">= 1.8"
   backend "gcs" {
     bucket = "mklv-infrastructure-tfstate"
-    prefix = "tfstate/gcp/apps/keyfordle"
+    prefix = "tfstate/gcp/apps/keyforge-wordle"
   }
   required_providers {
     google = {
@@ -38,7 +38,7 @@ locals {
 }
 provider "google" {
   default_labels = {
-    app        = "keyfordle"
+    app        = "keyforge-wordle"
     managed-by = "tofu"
   }
   impersonate_service_account = local.service_account_id
@@ -47,7 +47,7 @@ provider "google" {
 }
 provider "google-beta" {
   default_labels = {
-    app        = "keyfordle"
+    app        = "keyforge-wordle"
     managed-by = "tofu"
   }
   impersonate_service_account = local.service_account_id

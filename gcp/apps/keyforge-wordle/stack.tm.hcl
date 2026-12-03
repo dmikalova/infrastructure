@@ -1,7 +1,7 @@
 stack {
-  name        = "keyfordle Cloud Run"
+  name        = "keyforge-wordle Cloud Run"
   description = "Cloud Run service and database for keyfordle.keyforge.cards"
-  id          = "gcp-apps-keyfordle"
+  id          = "gcp-apps-keyforge-wordle"
   tags        = ["google", "google-beta", "sops"]
 
   after = [

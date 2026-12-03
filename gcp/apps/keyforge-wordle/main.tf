@@ -1,4 +1,4 @@
-# keyfordle Cloud Run service
+# keyforge-wordle Cloud Run service
 #
 # The daily KeyForge card-guessing game at keyfordle.keyforge.cards. It is a
 # port of KeyFordle from KFStats. Postgres holds the daily card and the daily
@@ -6,7 +6,7 @@
 # posts to the Discord feedback webhook.
 
 locals {
-  app_name        = "keyfordle"
+  app_name        = "keyforge-wordle"
   domain          = "keyforge.cards"
   discord_secrets = provider::sops::file("${local.repo_root}/secrets/discord.sops.json").data
 }
@@ -43,8 +43,9 @@ module "app_database" {
 
 # Cloud Run
 #
-# subdomain defaults to app_name, so the module maps keyfordle.keyforge.cards
-# and creates its CNAME in the keyforge-cards managed zone.
+# The repository was keyfordle until 2026-12-03. The site keeps its domain, so
+# the module maps keyfordle.keyforge.cards and creates its CNAME in the
+# keyforge-cards managed zone.
 
 module "cloud_run" {
   source = "${local.modules_dir}/gcp/cloud-run-app"
@@ -55,6 +56,7 @@ module "cloud_run" {
   domain              = local.domain
   gcp_project_id      = local.project_id
   gcp_region          = local.gcp_region
+  subdomain           = "keyfordle"
 
   secrets = {
     # CI reads the session URL to apply db/schema.hcl. The app uses the
