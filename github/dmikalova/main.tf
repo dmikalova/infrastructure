@@ -97,6 +97,10 @@ module "repositories" {
       description = "KeyForge learn-to-play guide and rules glossary at learn.keyforge.cards"
       topics      = ["keyforge-cards", "mklv-deploy"]
     }
+    keyforge-ui = {
+      description = "KeyForge layer on mklv-ui: themes, texts and site registry for keyforge.cards sites"
+      topics      = ["keyforge-cards", "mklv-deploy"]
+    }
     keyforge-wordle = {
       description = "daily KeyForge card-guessing game at keyfordle.keyforge.cards"
       topics      = ["keyforge-cards", "mklv-deploy"]
