@@ -50,13 +50,11 @@ module "app_database" {
 module "cloud_run" {
   source = "${local.modules_dir}/gcp/cloud-run-app"
 
-  # Off for the rename to keyforge-wordle. Turn it on again after the rename.
-  deletion_protection = false
-  app_name            = local.app_name
-  domain              = local.domain
-  gcp_project_id      = local.project_id
-  gcp_region          = local.gcp_region
-  subdomain           = "keyfordle"
+  app_name       = local.app_name
+  domain         = local.domain
+  gcp_project_id = local.project_id
+  gcp_region     = local.gcp_region
+  subdomain      = "keyfordle"
 
   secrets = {
     # CI reads the session URL to apply db/schema.hcl. The app uses the
