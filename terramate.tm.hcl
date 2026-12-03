@@ -87,6 +87,11 @@ globals {
   # GCS state bucket shared by all stacks
   state_bucket = "mklv-infrastructure-tfstate"
 
+  # AWS Configuration. SES for the login emails is the only AWS service.
+  aws = {
+    region = "us-west-2"
+  }
+
   # GCP Configuration
   gcp = {
     # Billing reports group spend by these labels. Every generated google
@@ -110,6 +115,7 @@ globals {
 
   # Provider versions (shared across all directories)
   provider_versions = {
+    aws         = "~> 6.0"
     b2          = "~> 0.14"
     github      = "~> 6.0"
     google      = "~> 7.0"

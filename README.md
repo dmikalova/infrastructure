@@ -8,6 +8,7 @@ are encrypted with [SOPS](https://github.com/mozilla/sops) and
 ## Structure
 
 ```txt
+├── aws/                    # AWS stacks (SES for the login email, ADR 0011)
 ├── gcp/                    # Google Cloud Platform stacks
 ├── github/                 # GitHub repository management
 ├── secrets/                # SOPS-encrypted secrets

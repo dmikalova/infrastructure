@@ -171,12 +171,14 @@ Available SOPS files:
 | File                      | Contains                                |
 | ------------------------- | --------------------------------------- |
 | `age.sops.json`           | Age keypair used to decrypt these files |
+| `aws.sops.json`           | AWS key of the aws provider (ADR 0011)  |
 | `den.sops.json`           | Secrets for den that have no provider   |
-| `discord.sops.json`       | Webhook URLs                            |
+| `discord.sops.json`       | Webhook URLs, the login Discord client  |
 | `dmikalova.sops.json`     | Personal info (email)                   |
-| `gcp.sops.json`           | GCP billing account ID                  |
+| `gcp.sops.json`           | GCP billing ID, the login Google client |
 | `github.sops.json`        | GitHub tokens                           |
 | `gpg.sops.json`           | GPG signing key                         |
+| `login.sops.json`         | Admin user IDs of the login service     |
 | `namecheap.sops.json`     | Namecheap API credentials               |
 | `ssh.sops.json`           | id_dmikalova SSH key and passphrase     |
 | `supabase.sops.json`      | Supabase access token and org ID        |
