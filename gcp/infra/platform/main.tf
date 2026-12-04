@@ -183,6 +183,19 @@ resource "google_secret_manager_secret_iam_member" "discord_webhooks_deploy" {
   secret_id = module.discord_webhooks.secret_id
 }
 
+# PageSpeed key for the weekly scores
+#
+# The project-standards pagespeed workflow scores the public pages each week
+# as the deploy SA. The baseline stack makes the key and the secret. The key
+# can call only the PageSpeed Insights API.
+
+resource "google_secret_manager_secret_iam_member" "pagespeed_deploy" {
+  member    = "serviceAccount:github-actions-deploy@${local.project_id}.iam.gserviceaccount.com"
+  project   = local.project_id
+  role      = "roles/secretmanager.secretAccessor"
+  secret_id = "pagespeed"
+}
+
 # GitHub token for automation
 #
 # The same full-permission token the github Terramate stacks use (SOPS
