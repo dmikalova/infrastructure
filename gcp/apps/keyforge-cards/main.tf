@@ -6,9 +6,10 @@
 # moved to the keyforge-bingo service.
 
 locals {
-  app_name   = "keyforge-cards"
-  domain     = "keyforge.cards"
-  subdomains = ["amasser"]
+  app_name        = "keyforge-cards"
+  domain          = "keyforge.cards"
+  subdomains      = ["amasser"]
+  discord_secrets = provider::sops::file("${local.repo_root}/secrets/discord.sops.json").data
 }
 
 # Cloud Run Service
@@ -33,6 +34,12 @@ module "cloud_run" {
   gcp_region            = local.gcp_region
   public_bucket_enabled = true
   subdomain             = "" # Deploy to apex domain (keyforge.cards)
+
+  secrets = {
+    # Feedback from keyforge.cards and amasser goes to the Discord feedback
+    # channel.
+    DISCORD_WEBHOOK = local.discord_secrets.FEEDBACK_WEBHOOK_URL
+  }
 }
 
 # Subdomain Domain Mappings
