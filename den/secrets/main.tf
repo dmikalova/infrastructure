@@ -217,9 +217,10 @@ resource "google_storage_bucket_iam_member" "keyforge_data_writes_derived" {
 
 # The bucket belongs to the keyforge-cards stack. `kfdata publish-locales`
 # writes the language files, data/locales.json and the card images of each
-# language there every hour. objectUser, because the run replaces
-# data/locales.json. The condition keeps the account out of the other
-# paths of the public bucket.
+# language there every hour. `kfdata build-index` writes the copies of the
+# accolade images to images/accolades/ (keyforge-data ADR 0014). objectUser,
+# because the run replaces data/locales.json. The condition keeps the
+# account out of the other paths of the public bucket.
 resource "google_storage_bucket_iam_member" "keyforge_data_writes_locales" {
   bucket = "mklv-keyforge-cards-public"
   member = "serviceAccount:${google_service_account.keyforge_data.email}"
@@ -227,6 +228,6 @@ resource "google_storage_bucket_iam_member" "keyforge_data_writes_locales" {
 
   condition {
     title      = "locales-paths"
-    expression = "resource.name.startsWith(\"projects/_/buckets/mklv-keyforge-cards-public/objects/data/cards/\") || resource.name == \"projects/_/buckets/mklv-keyforge-cards-public/objects/data/locales.json\" || resource.name.startsWith(\"projects/_/buckets/mklv-keyforge-cards-public/objects/images/cards/\")"
+    expression = "resource.name.startsWith(\"projects/_/buckets/mklv-keyforge-cards-public/objects/data/cards/\") || resource.name == \"projects/_/buckets/mklv-keyforge-cards-public/objects/data/locales.json\" || resource.name.startsWith(\"projects/_/buckets/mklv-keyforge-cards-public/objects/images/cards/\") || resource.name.startsWith(\"projects/_/buckets/mklv-keyforge-cards-public/objects/images/accolades/\")"
   }
 }
