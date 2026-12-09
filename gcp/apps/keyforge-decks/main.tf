@@ -64,6 +64,32 @@ module "cloud_run" {
   }
 }
 
+# Render Service
+#
+# The render service draws the deck list images for the site, so a burst of
+# image requests does not take the CPU of the pages. It runs the image of the
+# site with MODE=render and loads no deck index. It is private: only the
+# service account of the site can call it, with an ID token. The warming
+# service sends no ID token, so the render service is not warm
+# (ADR 0011).
+
+module "render" {
+  source = "${local.modules_dir}/gcp/cloud-run-app"
+
+  app_name       = local.app_name
+  create_shared  = false
+  gcp_project_id = local.project_id
+  gcp_region     = local.gcp_region
+  invokers       = [module.cloud_run.service_account_email]
+  public         = false
+  service_name   = "${local.app_name}-render"
+  warm           = false
+
+  env_vars = {
+    MODE = "render"
+  }
+}
+
 # Deck Index
 #
 # The bucket belongs to the keyforge-data stack. The service only reads the
