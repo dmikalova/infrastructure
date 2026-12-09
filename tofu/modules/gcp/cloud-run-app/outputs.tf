@@ -1,6 +1,6 @@
 output "bucket_name" {
   description = "GCS bucket name for app storage"
-  value       = google_storage_bucket.bucket.name
+  value       = local.bucket_name
 }
 
 output "public_bucket_name" {
@@ -15,7 +15,7 @@ output "public_bucket_url" {
 
 output "service_account_email" {
   description = "Cloud Run service account email"
-  value       = google_service_account.cloud_run.email
+  value       = local.service_account_email
 }
 
 output "service_name" {

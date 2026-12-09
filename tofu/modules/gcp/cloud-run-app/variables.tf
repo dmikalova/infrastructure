@@ -3,16 +3,45 @@
 # Creates a Cloud Run service with:
 # - Service account with Secret Manager access
 # - App secrets stored as JSON, mounted at /secrets/config.json
-# - Public access
+# - Public access, or a private service that only the invokers can call
 # - GitHub Actions deploy permission
 # - GCS bucket for app storage
 # - Optional public GCS bucket for assets that anyone may read
 # - startup_cpu_boost for faster cold starts
 # - warm label for centralized warming
+# - app=<app_name> label, which CI uses to find the services of the app
+#
+# An app with more than one service calls the module once per service. The
+# main service keeps the defaults. An extra service sets service_name to
+# <app_name>-<role> and create_shared = false (ADR 0011).
 
 variable "app_name" {
   description = "Application name (used for service and service account naming)"
   type        = string
+}
+
+variable "create_shared" {
+  description = "Whether to create the service account and the bucket of the app. An extra service of the app sets false and uses the ones of the main service. It cannot have secrets or a public bucket."
+  type        = bool
+  default     = true
+}
+
+variable "invokers" {
+  description = "Service account emails that may call the service (roles/run.invoker)"
+  type        = list(string)
+  default     = []
+}
+
+variable "public" {
+  description = "Whether anyone may call the service. False makes a private service that only the invokers can call."
+  type        = bool
+  default     = true
+}
+
+variable "service_name" {
+  description = "Cloud Run service name. Defaults to app_name. An extra service of the app uses <app_name>-<role>."
+  type        = string
+  default     = null
 }
 
 variable "bucket_lifecycle_rules" {

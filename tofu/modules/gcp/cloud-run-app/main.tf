@@ -1,3 +1,13 @@
+locals {
+  service_name = var.service_name != null ? var.service_name : var.app_name
+
+  # The main service of an app creates the service account and the bucket. An
+  # extra service of the app (create_shared = false) uses the ones of the main
+  # service. The module names them from app_name (ADR 0011).
+  bucket_name           = var.create_shared ? google_storage_bucket.bucket[0].name : "mklv-${var.app_name}"
+  service_account_email = var.create_shared ? google_service_account.cloud_run[0].email : "${var.app_name}-run@${var.gcp_project_id}.iam.gserviceaccount.com"
+}
+
 # Secrets
 
 resource "google_secret_manager_secret" "app_config" {
@@ -21,10 +31,17 @@ resource "google_secret_manager_secret_version" "app_config" {
 # Service Account
 
 resource "google_service_account" "cloud_run" {
+  count = var.create_shared ? 1 : 0
+
   account_id   = "${var.app_name}-run"
   description  = "Cloud Run service account for ${var.app_name}"
   display_name = "${var.app_name} Cloud Run"
   project      = var.gcp_project_id
+}
+
+moved {
+  from = google_service_account.cloud_run
+  to   = google_service_account.cloud_run[0]
 }
 
 resource "google_secret_manager_secret_iam_member" "cloud_run_access" {
@@ -33,12 +50,14 @@ resource "google_secret_manager_secret_iam_member" "cloud_run_access" {
   project   = var.gcp_project_id
   secret_id = google_secret_manager_secret.app_config[0].secret_id
   role      = "roles/secretmanager.secretAccessor"
-  member    = "serviceAccount:${google_service_account.cloud_run.email}"
+  member    = "serviceAccount:${local.service_account_email}"
 }
 
 # Storage Bucket
 
 resource "google_storage_bucket" "bucket" {
+  count = var.create_shared ? 1 : 0
+
   force_destroy               = false
   location                    = var.gcp_region
   name                        = "mklv-${var.app_name}"
@@ -68,10 +87,22 @@ resource "google_storage_bucket" "bucket" {
   }
 }
 
+moved {
+  from = google_storage_bucket.bucket
+  to   = google_storage_bucket.bucket[0]
+}
+
 resource "google_storage_bucket_iam_member" "bucket_storage" {
-  bucket = google_storage_bucket.bucket.name
-  member = "serviceAccount:${google_service_account.cloud_run.email}"
+  count = var.create_shared ? 1 : 0
+
+  bucket = google_storage_bucket.bucket[0].name
+  member = "serviceAccount:${local.service_account_email}"
   role   = "roles/storage.objectAdmin"
+}
+
+moved {
+  from = google_storage_bucket_iam_member.bucket_storage
+  to   = google_storage_bucket_iam_member.bucket_storage[0]
 }
 
 # Public Storage Bucket
@@ -111,7 +142,7 @@ resource "google_storage_bucket_iam_member" "public_storage" {
   count = var.public_bucket_enabled ? 1 : 0
 
   bucket = google_storage_bucket.public[0].name
-  member = "serviceAccount:${google_service_account.cloud_run.email}"
+  member = "serviceAccount:${local.service_account_email}"
   role   = "roles/storage.objectAdmin"
 }
 
@@ -121,15 +152,18 @@ resource "google_cloud_run_v2_service" "app" {
   deletion_protection = var.deletion_protection
   ingress             = "INGRESS_TRAFFIC_ALL"
   location            = var.gcp_region
-  name                = var.app_name
+  name                = local.service_name
   project             = var.gcp_project_id
 
+  # CI deploys the image to every service with the label app=<app_name>
+  # (ADR 0011).
   labels = {
+    app  = var.app_name
     warm = tostring(var.warm)
   }
 
   template {
-    service_account = google_service_account.cloud_run.email
+    service_account = local.service_account_email
 
     # Apps read their config once at boot, and a scheduled job can keep one
     # instance alive forever. Naming the config version here makes a secret
@@ -145,7 +179,7 @@ resource "google_cloud_run_v2_service" "app" {
 
       env {
         name  = "BUCKET_NAME"
-        value = google_storage_bucket.bucket.name
+        value = local.bucket_name
       }
 
       dynamic "env" {
@@ -235,11 +269,24 @@ resource "google_cloud_run_v2_service" "app" {
       template[0].containers[0].image,
       template[0].revision,
     ]
+
+    # The main service of the app owns the secret and the public bucket.
+    precondition {
+      condition     = var.create_shared || (length(var.secrets) == 0 && !var.public_bucket_enabled)
+      error_message = "A service with create_shared = false makes no secret and no public bucket. Set them on the main service of the app."
+    }
   }
 }
 
-# Allow unauthenticated access
+# Invokers
+#
+# A public service lets anyone call it. A private service (public = false)
+# lets only the invokers call it, with a Google ID token. The ingress of a
+# private service stays INGRESS_TRAFFIC_ALL: IAM protects it, not the network.
+
 resource "google_cloud_run_v2_service_iam_member" "public" {
+  count = var.public ? 1 : 0
+
   location = google_cloud_run_v2_service.app.location
   member   = "allUsers"
   name     = google_cloud_run_v2_service.app.name
@@ -247,11 +294,35 @@ resource "google_cloud_run_v2_service_iam_member" "public" {
   role     = "roles/run.invoker"
 }
 
-# Allow GitHub Actions deploy SA to act as Cloud Run service account
+moved {
+  from = google_cloud_run_v2_service_iam_member.public
+  to   = google_cloud_run_v2_service_iam_member.public[0]
+}
+
+resource "google_cloud_run_v2_service_iam_member" "invokers" {
+  for_each = toset(var.invokers)
+
+  location = google_cloud_run_v2_service.app.location
+  member   = "serviceAccount:${each.value}"
+  name     = google_cloud_run_v2_service.app.name
+  project  = var.gcp_project_id
+  role     = "roles/run.invoker"
+}
+
+# Allow GitHub Actions deploy SA to act as Cloud Run service account. An extra
+# service of the app uses the service account of the main service, so this
+# grant covers it too.
 resource "google_service_account_iam_member" "deploy_can_act_as" {
+  count = var.create_shared ? 1 : 0
+
   member             = "serviceAccount:github-actions-deploy@${var.gcp_project_id}.iam.gserviceaccount.com"
   role               = "roles/iam.serviceAccountUser"
-  service_account_id = google_service_account.cloud_run.name
+  service_account_id = google_service_account.cloud_run[0].name
+}
+
+moved {
+  from = google_service_account_iam_member.deploy_can_act_as
+  to   = google_service_account_iam_member.deploy_can_act_as[0]
 }
 
 resource "google_secret_manager_secret_iam_member" "deploy_access" {
@@ -278,8 +349,8 @@ resource "google_secret_manager_secret_iam_member" "deploy_access" {
 # This is a one-time manual setup per domain.
 
 locals {
-  # subdomain defaults to app_name, set to "" for apex domain
-  subdomain_prefix = var.subdomain != null ? var.subdomain : var.app_name
+  # subdomain defaults to the service name, set to "" for apex domain
+  subdomain_prefix = var.subdomain != null ? var.subdomain : local.service_name
   custom_domain    = var.domain != "" ? (local.subdomain_prefix != "" ? "${local.subdomain_prefix}.${var.domain}" : var.domain) : ""
   dns_zone_name    = var.domain != "" ? replace(var.domain, ".", "-") : ""
   # Apex domains need A records, subdomains use CNAME
@@ -346,9 +417,9 @@ resource "google_dns_record_set" "apex_domain_ipv6" {
 resource "google_service_account" "scheduler" {
   count = length(var.scheduled_jobs) > 0 ? 1 : 0
 
-  account_id   = "${var.app_name}-scheduler"
-  description  = "Cloud Scheduler invoker for ${var.app_name}"
-  display_name = "${var.app_name} Scheduler"
+  account_id   = "${local.service_name}-scheduler"
+  description  = "Cloud Scheduler invoker for ${local.service_name}"
+  display_name = "${local.service_name} Scheduler"
   project      = var.gcp_project_id
 }
 
@@ -366,7 +437,7 @@ resource "google_cloud_scheduler_job" "jobs" {
   for_each = { for job in var.scheduled_jobs : job.name => job }
 
   attempt_deadline = "320s"
-  name             = "${var.app_name}-${each.value.name}"
+  name             = "${local.service_name}-${each.value.name}"
   project          = var.gcp_project_id
   region           = var.gcp_region
   schedule         = each.value.schedule
