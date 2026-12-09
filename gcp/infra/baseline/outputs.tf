@@ -29,3 +29,7 @@ output "alerts_topic_id" {
   description = "The Pub/Sub topic that the budget and the alert policies publish to"
   value       = google_pubsub_topic.alerts.id
 }
+output "sops_kms_key" {
+  description = "The Cloud KMS key that wraps the SOPS data keys (.sops.yaml)"
+  value       = google_kms_crypto_key.sops.id
+}

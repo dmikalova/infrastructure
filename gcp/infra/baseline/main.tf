@@ -29,6 +29,7 @@ resource "google_project_service" "apis" {
     "apikeys.googleapis.com",          # API Keys (the PageSpeed key)
     "artifactregistry.googleapis.com", # Artifact Registry
     "bigquery.googleapis.com",         # BigQuery (billing export)
+    "cloudkms.googleapis.com",         # Cloud KMS (the SOPS key)
     "billingbudgets.googleapis.com",   # Billing Budgets API
     "cloudbilling.googleapis.com",     # Cloud Billing
     "cloudscheduler.googleapis.com",   # Cloud Scheduler
@@ -70,6 +71,7 @@ module "ci_service_account" {
       "roles/artifactregistry.admin",          # Artifact Registry Admin
       "roles/bigquery.admin",                  # BigQuery Admin (billing export dataset)
       "roles/billing.projectManager",          # Manage project billing
+      "roles/cloudkms.admin",                  # Cloud KMS Admin (the SOPS key ring)
       "roles/cloudscheduler.admin",            # Cloud Scheduler Admin
       "roles/dns.admin",                       # Cloud DNS Admin
       "roles/iam.roleAdmin",                   # Manage custom roles
@@ -223,6 +225,42 @@ module "sops_age_key" {
   project_id = google_project.main.project_id
   secrets = {
     "sops-age-key" = base64decode(local.age_secrets.keys_file_base64)
+  }
+}
+
+# Cloud KMS key for SOPS
+# SOPS encrypts each value with a data key. This symmetric KMS key wraps the
+# data key, so no public-key algorithm protects the files in git (ADR 0002).
+# CI decrypts as tofu-ci through workload identity federation, and the owner
+# decrypts with gcloud application default credentials. A key ring and its
+# keys can never be deleted, so the names are final.
+resource "google_kms_key_ring" "sops" {
+  location = "global"
+  name     = "sops"
+  project  = google_project.main.project_id
+
+  depends_on = [google_project_service.apis, module.ci_service_account]
+}
+
+resource "google_kms_crypto_key" "sops" {
+  key_ring        = google_kms_key_ring.sops.id
+  name            = "sops"
+  purpose         = "ENCRYPT_DECRYPT"
+  rotation_period = "31536000s" # One year. Old versions still decrypt.
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "google_kms_crypto_key_iam_member" "sops" {
+  crypto_key_id = google_kms_crypto_key.sops.id
+  member        = each.value
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+
+  for_each = {
+    ci    = module.ci_service_account.iam_email
+    owner = "user:${local.owner_email}"
   }
 }
 
