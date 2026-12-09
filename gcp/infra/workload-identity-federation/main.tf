@@ -65,6 +65,14 @@ resource "google_service_account" "github_actions_infra" {
   project      = local.project_id
 }
 
+# The infra SA decrypts the SOPS files with the Cloud KMS key that the
+# baseline stack makes. This stack runs after baseline, so the key exists.
+resource "google_kms_crypto_key_iam_member" "infra_sa_sops" {
+  crypto_key_id = "projects/${local.project_id}/locations/global/keyRings/sops/cryptoKeys/sops"
+  member        = "serviceAccount:${google_service_account.github_actions_infra.email}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+}
+
 # Grant infra SA same roles as tofu-ci
 resource "google_project_iam_member" "infra_sa_roles" {
   member  = "serviceAccount:${google_service_account.github_actions_infra.email}"
