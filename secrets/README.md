@@ -1,19 +1,24 @@
 # Infrastructure Secrets
 
-This folder contains the secrets used by Terragrunt configurations.
+This folder holds the SOPS files that the stacks read (ADR 0002). A Cloud KMS
+key wraps the data key of each file. `.sops.yaml` at the repository root names
+the key.
 
 ## Usage
 
-Terragrunt configurations can use secrets as inputs using the `sops_decrypt_file` function:
+A stack reads a file with the SOPS provider in `locals`:
 
 ```hcl
-inputs = {
-  example = local.secrets.example
-}
-
 locals {
-  secrets = {
-    example = jsondecode(sops_decrypt_file(find_in_parent_folders("secrets/example.sops.json")))
-  }
+  discord_secrets = provider::sops::file("${local.repo_root}/secrets/discord.sops.json").data
 }
 ```
+
+To change a value, edit the file with `sops`. It decrypts and encrypts with
+your gcloud Application Default Credentials:
+
+```bash
+sops secrets/discord.sops.json
+```
+
+Then update the break-glass copy of the file in Bitwarden.

@@ -2,8 +2,7 @@
 
 This repo contains [Terramate](https://terramate.io/) stacks with
 [OpenTofu](https://opentofu.org/) for managing personal infrastructure. Secrets
-are encrypted with [SOPS](https://github.com/mozilla/sops) and
-[Age](https://github.com/FiloSottile/age).
+are encrypted with [SOPS](https://github.com/getsops/sops) and a Cloud KMS key.
 
 ## Structure
 
@@ -17,41 +16,37 @@ are encrypted with [SOPS](https://github.com/mozilla/sops) and
 
 ## Setup
 
-Do these two steps once on a new machine. Both failures look like unrelated
-errors, so check them first when a stack does not plan.
+Do this once on a new machine. Install `gcloud`, `sops`, `tofu` and
+`terramate` (the dotfiles install them), then log in:
 
-### SOPS age key
+```bash
+gcloud auth login
+gcloud auth application-default login
+gcloud auth application-default set-quota-project mklv-infrastructure
+sops -d secrets/github.sops.json | head
+```
 
-The stacks read `secrets/*.sops.json` through the SOPS provider. The decryption
-key is an age private key. Without it, `tofu plan` fails with:
+The Application Default Credentials do two things:
+
+- OpenTofu reads the state in the GCS bucket `mklv-infrastructure-tfstate`.
+- SOPS decrypts `secrets/*.sops.json` with the Cloud KMS key in `.sops.yaml`.
+  Your account has the `cloudkms.cryptoKeyEncrypterDecrypter` role on that key
+  (`gcp/infra/baseline`). There is no key file to copy.
+
+If the credentials are missing or expired, `tofu plan` fails with:
 
 ```txt
 Invalid value for "file" parameter: failed to decrypt file: Error getting data
 key: 0 successful groups required, got 0.
 ```
 
-The key lives in Bitwarden. The shell exports `SOPS_AGE_KEY_FILE`, which points
-at `~/.config/sops/key.txt`. Put the key there:
+Run `gcloud auth application-default login` again.
 
-1. Create the directory:
+### Break-glass copy
 
-   ```bash
-   mkdir -p ~/.config/sops
-   chmod 700 ~/.config/sops
-   cp ~/Downloads/key.txt ~/.config/sops/key.txt
-   chmod 600 ~/.config/sops/key.txt
-   sops -d secrets/github.sops.json | head
-   ```
-
-### Google Cloud credentials
-
-State lives in the GCS bucket `mklv-infrastructure-tfstate`. OpenTofu reads it
-with Application Default Credentials:
-
-```bash
-gcloud auth application-default login
-gcloud auth application-default set-quota-project mklv-infrastructure
-```
+If the GCP project or the KMS key is lost, the SOPS files cannot be decrypted.
+Keep the plaintext of each file in Bitwarden. Update the copy when a value
+changes.
 
 ## Usage
 
@@ -78,5 +73,5 @@ tofu init && tofu plan
 
 - GitHub repositories with branch rulesets and signed commits
 - GCP infrastructure with Workload Identity Federation
-- Encrypted secrets with SOPS and Age
+- Encrypted secrets with SOPS and a Cloud KMS key
 - State stored in GCS bucket `mklv-infrastructure-tfstate`

@@ -42,3 +42,26 @@ is no third option that deletes the file.
 A secret that tofu generates can only be recovered through GCP. That is
 acceptable for a database password, and not acceptable for anything that
 unlocks hardware, which needs an escrow copy outside this system.
+
+## Amendment (2026-12-09): a Cloud KMS key replaces the age key
+
+The SOPS files no longer use an age recipient. A symmetric Cloud KMS key
+(`gcp/infra/baseline`, key ring `sops`, key `sops`) wraps the data key of
+each file. `.sops.yaml` names the key for new files.
+
+- **Why:** the files are public. An age recipient wraps the data key with
+  X25519, which a quantum computer could break later on a copy made today.
+  Cloud KMS wraps it with AES-256, so no public-key algorithm protects the
+  files.
+- **Who decrypts:** CI as `github-actions-infra` through workload identity
+  federation, and the owner through gcloud Application Default Credentials.
+  Each has `roles/cloudkms.cryptoKeyEncrypterDecrypter` on the key. No key
+  file exists, so the `sops-age-key` secret and `secrets/age.sops.json` are
+  gone.
+- **Bootstrap:** the bootstrap secret is now the owner's Google account, not an
+  age key. The baseline stack makes the key, so a new project needs one local
+  apply before CI can decrypt.
+- **Risk:** if the project or the key is lost, the files cannot be decrypted.
+  Keep a plaintext copy of each file in Bitwarden as a break-glass copy.
+- **Old copies:** git history still holds the files encrypted to the age key.
+  Rotate a credential to make an old copy of it worthless.

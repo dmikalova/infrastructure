@@ -70,8 +70,9 @@ module "host_secret" {
     DISCORD_WEBHOOK_URL = local.discord_secrets.MAINTENANCE_WEBHOOK_URL
     # Chosen rather than generated, and kept in SOPS beside the LUKS
     # passphrase. It is the only secret in the backup path that cannot be
-    # reissued: lose it and the bucket is noise. SOPS means a clone of this
-    # repository and the Bitwarden age key recover it with GCP gone.
+    # reissued: lose it and the bucket is noise. The SOPS files need the
+    # Cloud KMS key, so with GCP gone only the Bitwarden break-glass copy of
+    # den.sops.json recovers it (ADR 0002).
     KOPIA_PASSWORD = local.den_secrets.KOPIA_PASSWORD
     # Changing it silently breaks every connected client, including a Time
     # Machine target that then stops backing up and says nothing useful.

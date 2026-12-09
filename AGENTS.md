@@ -5,7 +5,7 @@ Conventions specific to this Terramate + OpenTofu infrastructure repository.
 ## IaC Tools
 
 - **Infrastructure**: Terramate + OpenTofu (tofu CLI)
-- **Secrets**: SOPS with Age encryption
+- **Secrets**: SOPS with a Cloud KMS key (`.sops.yaml`, ADR 0002)
 
 ## Variable Naming
 
@@ -98,6 +98,7 @@ proactively if they're clearly needed for the new resource type.
 | Resource Type       | Required Role                   |
 | ------------------- | ------------------------------- |
 | Artifact Registry   | `roles/artifactregistry.admin`  |
+| Cloud KMS key ring  | `roles/cloudkms.admin`          |
 | Cloud Run           | `roles/run.admin`               |
 | IAM Service Account | `roles/iam.serviceAccountAdmin` |
 | Secret Manager      | `roles/secretmanager.admin`     |
@@ -170,7 +171,6 @@ Available SOPS files:
 
 | File                      | Contains                                |
 | ------------------------- | --------------------------------------- |
-| `age.sops.json`           | Age keypair used to decrypt these files |
 | `den.sops.json`           | Secrets for den that have no provider   |
 | `discord.sops.json`       | Webhook URLs                            |
 | `dmikalova.sops.json`     | Personal info (email)                   |
@@ -224,8 +224,8 @@ Rules that follow from this:
   outputs whether or not you reference them, so one bare-string secret in the
   map fails the whole plan.
 - `secret-manager-secret` stores bare strings and predates this rule. Do not
-  use it for anything new. The remaining users are `sops-age-key` and
-  `github-token`, whose consumers read the raw value outside Terraform.
+  use it for anything new. The remaining user is `github-token`, whose consumer
+  reads the raw value outside Terraform.
 
 Renaming a secret is a cross-repo change: consumers read them by name with
 `gcloud secrets versions access`. Grep the sibling repos before renaming, and

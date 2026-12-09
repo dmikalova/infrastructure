@@ -1,8 +1,6 @@
-# SOPS encrypts each value with a data key. The rules below say which master
-# keys wrap that data key (ADR 0002). Any one of them can decrypt a file.
+# SOPS encrypts each value with a data key. The Cloud KMS key below wraps that
+# data key (ADR 0002). The key is symmetric, so no public-key algorithm
+# protects the files in git.
 creation_rules:
   - path_regex: secrets/.*\.sops\.json$
     gcp_kms: projects/mklv-infrastructure/locations/global/keyRings/sops/cryptoKeys/sops
-    # The age key stays during the move to Cloud KMS. It goes when CI
-    # decrypts with KMS only.
-    age: age1ahclcge5vrwwsc6nsud3t4h2mpx4e8ad3ta6aaxu4k87yeqc6vaqdxtpkx
