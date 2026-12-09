@@ -3,7 +3,6 @@
 # the alerts topic
 
 locals {
-  age_secrets        = provider::sops::file("${local.repo_root}/secrets/age.sops.json").data
   billing_account_id = provider::sops::file("${local.repo_root}/secrets/gcp.sops.json").data.BILLING_ACCOUNT_ID
   owner_email        = provider::sops::file("${local.repo_root}/secrets/dmikalova.sops.json").data.email
 }
@@ -216,16 +215,6 @@ resource "google_bigquery_dataset" "billing_export" {
 
   # tofu-ci creates this dataset, so it needs its BigQuery role first.
   depends_on = [google_project_service.apis, module.ci_service_account]
-}
-
-# SOPS Age key in Secret Manager for CI/CD SOPS decryption
-module "sops_age_key" {
-  source = "${local.modules_dir}/gcp/secret-manager-secret"
-
-  project_id = google_project.main.project_id
-  secrets = {
-    "sops-age-key" = base64decode(local.age_secrets.keys_file_base64)
-  }
 }
 
 # Cloud KMS key for SOPS
