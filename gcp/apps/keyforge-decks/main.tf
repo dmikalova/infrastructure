@@ -52,6 +52,8 @@ module "cloud_run" {
     # The site wakes data.keyforge.cards after it adds a refresh request.
     DATA_RUN_URL = "https://data.keyforge.cards/run"
     GOMEMLIMIT   = "1600MiB"
+    # The render service draws the deck list images.
+    RENDER_URL = module.render.service_url
   }
 
   secrets = {
@@ -71,7 +73,7 @@ module "cloud_run" {
 # site with MODE=render and loads no deck index. It is private: only the
 # service account of the site can call it, with an ID token. The warming
 # service sends no ID token, so the render service is not warm
-# (ADR 0011).
+# (ADR 0011). The site gets its URL as RENDER_URL.
 
 module "render" {
   source = "${local.modules_dir}/gcp/cloud-run-app"
