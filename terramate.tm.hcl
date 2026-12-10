@@ -87,6 +87,16 @@ globals {
   # GCS state bucket shared by all stacks
   state_bucket = "mklv-infrastructure-tfstate"
 
+  # AWS Configuration (ADR 0011)
+  aws = {
+    # The role that every AWS stack assumes with a Google ID token of
+    # tofu-ci, and the audience of that token. The account ID is in
+    # secrets/aws.sops.json.
+    audience  = "sts.amazonaws.com"
+    region    = "us-west-2"
+    role_name = "tofu-ci"
+  }
+
   # GCP Configuration
   gcp = {
     # Billing reports group spend by these labels. Every generated google
@@ -110,6 +120,7 @@ globals {
 
   # Provider versions (shared across all directories)
   provider_versions = {
+    aws         = "~> 6.0"
     b2          = "~> 0.14"
     github      = "~> 6.0"
     google      = "~> 7.0"

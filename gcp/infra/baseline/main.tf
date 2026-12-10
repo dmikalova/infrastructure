@@ -63,6 +63,13 @@ module "ci_service_account" {
       member = "user:${local.owner_email}"
       role   = "roles/iam.serviceAccountTokenCreator"
     }
+    # The AWS stacks run as tofu-ci and ask for an ID token of tofu-ci,
+    # which AWS trusts (ADR 0011). The name is built here: the module output
+    # cannot feed its own input.
+    self-id-token = {
+      member = "serviceAccount:tofu-ci@${google_project.main.project_id}.iam.gserviceaccount.com"
+      role   = "roles/iam.serviceAccountOpenIdTokenCreator"
+    }
   }
 
   iam_project_roles = {
