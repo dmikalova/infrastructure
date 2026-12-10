@@ -29,6 +29,22 @@ locals {
     for name in ["support-inbox", "ses-login-events"] :
     "arn:aws:sns:us-west-2:${local.aws_secrets.AWS_ACCOUNT_ID}:${name}"
   ])
+
+  # The sites that post their feedback to the admin inbox (login ADR 0003).
+  # The hook takes the Google ID token of the Cloud Run service account of
+  # each site. The cloud-run-app module names it <app>-run.
+  feedback_apps = [
+    "keyforge-bingo",
+    "keyforge-cards",
+    "keyforge-chains",
+    "keyforge-decks",
+    "keyforge-gallery",
+    "keyforge-learn",
+    "keyforge-wordle",
+  ]
+  inbox_senders = join(",", [
+    for app in local.feedback_apps : "${app}-run@${local.project_id}.iam.gserviceaccount.com"
+  ])
 }
 
 # Database
@@ -84,6 +100,10 @@ module "cloud_run" {
   gcp_project_id = local.project_id
   gcp_region     = local.gcp_region
 
+  env_vars = {
+    INBOX_SENDERS = local.inbox_senders
+  }
+
   secrets = {
     # CI reads the session URL to apply db/schema.hcl. The app uses the
     # transaction pooler.
@@ -102,7 +122,8 @@ module "cloud_run" {
     # The user IDs of the admins, comma-separated.
     ADMIN_USER_IDS = local.login_secrets.ADMIN_USER_IDS
 
-    # The support inbox: SNS posts to the hook, the hook posts to Discord.
+    # The admin inbox: SNS posts the support email to the hook. The hook
+    # stores it and posts a short notice with a link to Discord.
     SNS_TOPIC_ARNS    = local.sns_topic_arns
     INBOX_WEBHOOK_URL = local.discord_secrets.FEEDBACK_WEBHOOK_URL
   }
