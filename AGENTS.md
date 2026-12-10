@@ -60,6 +60,7 @@ let them resolve it.
 
 ## File Structure
 
+- `aws/` - Terramate stacks for the AWS account (ADR 0012)
 - `gcp/` - Terramate stacks for GCP infrastructure
 - `github/` - Terramate stacks for GitHub repository management
 - `secrets/` - SOPS-encrypted secrets (`*.sops.json`)
@@ -171,12 +172,14 @@ Available SOPS files:
 
 | File                      | Contains                                |
 | ------------------------- | --------------------------------------- |
+| `aws.sops.json`           | AWS account ID and bootstrap key        |
 | `den.sops.json`           | Secrets for den that have no provider   |
-| `discord.sops.json`       | Webhook URLs                            |
-| `dmikalova.sops.json`     | Personal info (email)                   |
-| `gcp.sops.json`           | GCP billing account ID                  |
+| `discord.sops.json`       | Webhook URLs, the login Discord client  |
+| `dmikalova.sops.json`     | Personal info (email, backups bucket)   |
+| `gcp.sops.json`           | GCP billing ID, the login Google client |
 | `github.sops.json`        | GitHub tokens                           |
 | `gpg.sops.json`           | GPG signing key                         |
+| `login.sops.json`         | Admin user IDs of the login service     |
 | `namecheap.sops.json`     | Namecheap API credentials               |
 | `ssh.sops.json`           | id_dmikalova SSH key and passphrase     |
 | `supabase.sops.json`      | Supabase access token and org ID        |

@@ -7,6 +7,7 @@ are encrypted with [SOPS](https://github.com/getsops/sops) and a Cloud KMS key.
 ## Structure
 
 ```txt
+├── aws/                    # AWS stacks: SES for the login email, backups
 ├── gcp/                    # Google Cloud Platform stacks
 ├── github/                 # GitHub repository management
 ├── secrets/                # SOPS-encrypted secrets
