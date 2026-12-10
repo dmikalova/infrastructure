@@ -37,11 +37,13 @@ token of its own service account.**
   `sts.amazonaws.com`.
 - **The account ID is in `secrets/aws.sops.json`.** Every aws provider sets
   `allowed_account_ids` to it, so a wrong key cannot change another account.
-- **The bootstrap uses a static key once.** The role `tofu-ci` cannot make
-  itself. `aws/infra/baseline` sets `global.aws_static_key` and uses the key
-  of the admin user from `secrets/aws.sops.json` for its first apply. After
-  that apply, the global goes, the key goes from SOPS, and the admin deletes
-  the key in AWS.
+- **The bootstrap used a static key once.** The role `tofu-ci` cannot make
+  itself. For its first apply, `aws/infra/baseline` set
+  `global.aws_static_key` and used a key of the admin user from
+  `secrets/aws.sops.json`. After that apply, the global and the static
+  provider went. No stack reads the key now. It stays in SOPS for the AWS
+  CLI of a person. To bootstrap again, use `git log` on
+  `aws/terramate.tm.hcl`.
 - **Stacks.**
   - `aws/infra/baseline`: the imported admin user `dmikalova`, and the role
     `tofu-ci` with `AdministratorAccess`.
@@ -61,8 +63,9 @@ token of its own service account.**
 
 ## Consequences
 
-- No AWS credential is in CI, in a service or in the tofu state after the
-  bootstrap. The trust chain is GitHub → GCP (ADR 0008) → AWS.
+- No stack and no service uses an AWS key after the bootstrap. The admin
+  key in SOPS is only for the AWS CLI of a person, and the admin can
+  rotate it at any time. The trust chain is GitHub → GCP (ADR 0008) → AWS.
 - An AWS stack needs the GCP baseline: without the token grant, the plan
   fails before the aws provider starts.
 - A person runs AWS plans with gcloud ADC only, as for GCP.
