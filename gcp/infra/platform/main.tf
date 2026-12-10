@@ -227,39 +227,3 @@ resource "google_secret_manager_secret_iam_member" "github_token_project_standar
   role      = "roles/secretmanager.secretAccessor"
   secret_id = each.value.secret_id
 }
-
-# GitHub Packages token for CI
-#
-# The read-only token for the private @dmikalova npm packages (SOPS
-# PKG_READ_TOKEN). CI reads it as the federated identity of each repository
-# that installs those packages, which is each repository with an .npmrc.
-# project-standards also reads it, because its weekly conformance workflow
-# checks those repositories as itself.
-
-locals {
-  github_packages_repos = toset([
-    "email-unsubscribe",
-    "mklv.tech",
-    "project-standards",
-    "tasks",
-  ])
-}
-
-module "github_packages_ci" {
-  source = "${local.modules_dir}/gcp/secret-manager-project-secret"
-
-  project_id = local.project_id
-  secret_id  = "github-packages-ci"
-  data = {
-    PKG_READ_TOKEN = local.github_secrets.PKG_READ_TOKEN
-  }
-}
-
-resource "google_secret_manager_secret_iam_member" "github_packages_ci" {
-  for_each = local.github_packages_repos
-
-  member    = "principalSet://iam.googleapis.com/${local.github_wif_pool}/attribute.repository/dmikalova/${each.value}"
-  project   = local.project_id
-  role      = "roles/secretmanager.secretAccessor"
-  secret_id = module.github_packages_ci.secret_id
-}
