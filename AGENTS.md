@@ -164,7 +164,7 @@ locals {
 
 resource "example" "main" {
   billing_account_id = local.gcp_secrets.BILLING_ACCOUNT_ID
-  github_token       = local.github_secrets.PKG_READ_TOKEN
+  github_token       = local.github_secrets.GITHUB_TOKEN
 }
 ```
 
