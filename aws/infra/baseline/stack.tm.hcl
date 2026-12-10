@@ -6,9 +6,3 @@ stack {
 
   after = ["/gcp/infra/baseline"]
 }
-
-# The role tofu-ci does not exist before this stack, so the first apply uses
-# the static key. Remove this once the role exists (ADR 0011).
-globals {
-  aws_static_key = true
-}

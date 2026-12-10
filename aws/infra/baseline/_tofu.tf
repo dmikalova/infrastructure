@@ -32,13 +32,20 @@ locals {
   repo_root          = "../../.."
   service_account_id = "tofu-ci@mklv-infrastructure.iam.gserviceaccount.com"
 }
+data "google_service_account_id_token" "aws" {
+  target_audience        = local.aws_audience
+  target_service_account = local.service_account_id
+}
 provider "aws" {
-  access_key = provider::sops::file("${local.repo_root}/secrets/aws.sops.json").data.AWS_ACCESS_KEY_ID
   allowed_account_ids = [
     local.aws_account_id,
   ]
-  region     = local.aws_region
-  secret_key = provider::sops::file("${local.repo_root}/secrets/aws.sops.json").data.AWS_SECRET_ACCESS_KEY
+  region = local.aws_region
+  assume_role_with_web_identity {
+    role_arn           = "arn:aws:iam::${local.aws_account_id}:role/${local.aws_role_name}"
+    session_name       = "tofu-aws-infra-baseline"
+    web_identity_token = data.google_service_account_id_token.aws.id_token
+  }
   default_tags {
     tags = {
       app        = "baseline"
