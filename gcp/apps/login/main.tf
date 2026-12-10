@@ -85,8 +85,9 @@ module "cloud_run" {
 
     KEY_ENCRYPTION_KEY = random_password.kek.result
 
-    GOOGLE_CLIENT_ID      = local.gcp_secrets.LOGIN_GOOGLE_CLIENT_ID
-    GOOGLE_CLIENT_SECRET  = local.gcp_secrets.LOGIN_GOOGLE_CLIENT_SECRET
+    # The client is in the project keyforge-cards-auth (ADR 0013).
+    GOOGLE_CLIENT_ID      = local.gcp_secrets.KEYFORGE_CARDS_OAUTH_CLIENT_ID
+    GOOGLE_CLIENT_SECRET  = local.gcp_secrets.KEYFORGE_CARDS_OAUTH_CLIENT_SECRET
     DISCORD_CLIENT_ID     = local.discord_secrets.LOGIN_DISCORD_CLIENT_ID
     DISCORD_CLIENT_SECRET = local.discord_secrets.LOGIN_DISCORD_CLIENT_SECRET
     SES_ROLE_ARN          = local.ses_role_arn

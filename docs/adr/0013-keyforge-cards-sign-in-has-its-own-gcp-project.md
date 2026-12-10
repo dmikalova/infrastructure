@@ -34,9 +34,9 @@ Web OAuth client of login.keyforge.cards.**
   `roles/owner`.
 - **No billing account and no APIs.** An OAuth client needs neither.
 - **A person makes the consent screen and the client in the console.** The
-  client ID and secret go to `LOGIN_GOOGLE_CLIENT_ID` and
-  `LOGIN_GOOGLE_CLIENT_SECRET` in `secrets/gcp.sops.json`, and the login
-  stack carries them to the service.
+  client ID and secret go to `KEYFORGE_CARDS_OAUTH_CLIENT_ID` and
+  `KEYFORGE_CARDS_OAUTH_CLIENT_SECRET` in `secrets/gcp.sops.json`, and the
+  login stack carries them to the service.
 - **Everything else stays in `mklv-infrastructure`.** An OAuth client needs
   no IAM link to the project of the service that uses it.
 
