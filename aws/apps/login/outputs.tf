@@ -17,3 +17,13 @@ output "role_arn" {
   description = "The role that the login service assumes to send"
   value       = aws_iam_role.login.arn
 }
+
+output "inbox_bucket" {
+  description = "The bucket of the full support email"
+  value       = aws_s3_bucket.inbox.id
+}
+
+output "inbox_topic_arn" {
+  description = "The SNS topic of the support inbox"
+  value       = aws_sns_topic.inbox.arn
+}

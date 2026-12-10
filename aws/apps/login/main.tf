@@ -114,7 +114,8 @@ resource "aws_sesv2_configuration_set" "login" {
 # them (the setup steps of the login repo). The address is personal data,
 # so it is not in this public repository.
 resource "aws_sns_topic" "events" {
-  name = "ses-login-events"
+  name              = "ses-login-events"
+  signature_version = 2
 }
 
 data "aws_iam_policy_document" "events" {

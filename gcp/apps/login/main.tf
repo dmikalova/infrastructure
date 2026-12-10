@@ -22,6 +22,13 @@ locals {
   # account of this service, so it comes after this stack: the ARN is built
   # here, not read from that stack (ADR 0012).
   ses_role_arn = "arn:aws:iam::${local.aws_secrets.AWS_ACCOUNT_ID}:role/service/login-ses"
+
+  # The SNS topics that the hook accepts. aws/apps/login makes them and
+  # subscribes the hook after this stack (the support inbox).
+  sns_topic_arns = join(",", [
+    for name in ["support-inbox", "ses-login-events"] :
+    "arn:aws:sns:us-west-2:${local.aws_secrets.AWS_ACCOUNT_ID}:${name}"
+  ])
 }
 
 # Database
@@ -94,6 +101,10 @@ module "cloud_run" {
 
     # The user IDs of the admins, comma-separated.
     ADMIN_USER_IDS = local.login_secrets.ADMIN_USER_IDS
+
+    # The support inbox: SNS posts to the hook, the hook posts to Discord.
+    SNS_TOPIC_ARNS    = local.sns_topic_arns
+    INBOX_WEBHOOK_URL = local.discord_secrets.FEEDBACK_WEBHOOK_URL
   }
 }
 
