@@ -72,33 +72,3 @@ resource "github_repository_ruleset" "main" {
     required_signatures = true
   }
 }
-
-# Secrets for repos with mklv-deploy topic
-locals {
-  deploy_repos = [
-    for name, config in var.repositories :
-    name if contains(try(config.topics, []), "mklv-deploy")
-  ]
-  # Keys of secrets (non-sensitive)
-  secret_names = nonsensitive(keys(var.secrets))
-  # Create a map of repo-secret pairs
-  repo_secret_keys = {
-    for pair in flatten([
-      for repo in local.deploy_repos : [
-        for secret_name in local.secret_names : {
-          key  = "${repo}:${secret_name}"
-          repo = repo
-          name = secret_name
-        }
-      ]
-    ]) : pair.key => pair
-  }
-}
-
-resource "github_actions_secret" "deploy_secrets" {
-  for_each = local.repo_secret_keys
-
-  value       = var.secrets[each.value.name]
-  repository  = github_repository.repos[each.value.repo].name
-  secret_name = each.value.name
-}

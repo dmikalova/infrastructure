@@ -4,8 +4,7 @@
 # State is stored in GCS bucket mklv-infrastructure-tfstate.
 
 locals {
-  github_secrets = provider::sops::file("${local.repo_root}/secrets/github.sops.json").data
-  gpg_secrets    = provider::sops::file("${local.repo_root}/secrets/gpg.sops.json").data
+  gpg_secrets = provider::sops::file("${local.repo_root}/secrets/gpg.sops.json").data
 }
 
 module "repositories" {
@@ -158,9 +157,6 @@ module "repositories" {
       topics      = ["mklv-deploy", "mklv-tech"]
     }
   }
-  secrets = {
-    PKG_READ_TOKEN = local.github_secrets.PKG_READ_TOKEN
-  }
 }
 
 data "github_user" "current" {
@@ -191,11 +187,6 @@ moved {
   to   = module.repositories.github_repository_ruleset.main["keyforge-gallery"]
 }
 
-moved {
-  from = module.repositories.github_actions_secret.deploy_secrets["gallery.keyforge.cards:PKG_READ_TOKEN"]
-  to   = module.repositories.github_actions_secret.deploy_secrets["keyforge-gallery:PKG_READ_TOKEN"]
-}
-
 # keyfordle became keyforge-wordle on 2026-12-03. The moves rename the
 # repository in place, so it keeps its history, and GitHub redirects the old
 # name. The site keeps keyfordle.keyforge.cards.
@@ -213,9 +204,4 @@ moved {
 moved {
   from = module.repositories.github_repository_ruleset.main["keyfordle"]
   to   = module.repositories.github_repository_ruleset.main["keyforge-wordle"]
-}
-
-moved {
-  from = module.repositories.github_actions_secret.deploy_secrets["keyfordle:PKG_READ_TOKEN"]
-  to   = module.repositories.github_actions_secret.deploy_secrets["keyforge-wordle:PKG_READ_TOKEN"]
 }

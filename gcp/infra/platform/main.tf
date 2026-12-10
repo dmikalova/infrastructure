@@ -203,7 +203,7 @@ resource "google_secret_manager_secret_iam_member" "pagespeed_deploy" {
 # which checks out and commits to repos with it. Only project-standards may
 # read it: access is granted to that repository's own federated identity, not
 # a service account other repos can impersonate. infrastructure already
-# decrypts it from SOPS. Every other repo gets only PKG_READ_TOKEN.
+# decrypts it from SOPS.
 
 locals {
   github_secrets  = provider::sops::file("${local.repo_root}/secrets/github.sops.json").data
