@@ -101,7 +101,10 @@ module "cloud_run" {
   gcp_region     = local.gcp_region
 
   env_vars = {
-    INBOX_SENDERS = local.inbox_senders
+    # The sites that keep account data. The service exports and deletes
+    # that data with the account (login ADR 0004).
+    ACCOUNT_DATA_SITES = "decks=https://decks.keyforge.cards"
+    INBOX_SENDERS      = local.inbox_senders
   }
 
   secrets = {

@@ -83,8 +83,11 @@ module "cloud_run" {
   memory         = "2Gi"
 
   env_vars = {
-    DATASET_URL    = "https://storage.googleapis.com/mklv-keyforge-cards-public/data/latest.json"
-    DECK_INDEX_URL = "gs://mklv-keyforge-data/decks/index/manifest.json"
+    # The login service exports and deletes the deck data of a person
+    # (login ADR 0004). Only its service account may call those endpoints.
+    ACCOUNT_DATA_CALLERS = "login-run@${local.project_id}.iam.gserviceaccount.com"
+    DATASET_URL          = "https://storage.googleapis.com/mklv-keyforge-cards-public/data/latest.json"
+    DECK_INDEX_URL       = "gs://mklv-keyforge-data/decks/index/manifest.json"
     # The site wakes data.keyforge.cards after it adds a refresh request.
     DATA_RUN_URL = "https://data.keyforge.cards/run"
     GOMEMLIMIT   = "1600MiB"
