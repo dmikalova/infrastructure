@@ -198,3 +198,21 @@ resource "aws_ses_receipt_rule" "support" {
     aws_sesv2_email_identity.inbox,
   ]
 }
+
+# Subscriptions
+
+# SNS posts both topics to the hook: support email, and the bounce and
+# complaint events of the login email. The hook confirms each subscription
+# itself, and it accepts only the topics in its SNS_TOPIC_ARNS key.
+resource "aws_sns_topic_subscription" "hook" {
+  for_each = {
+    events = aws_sns_topic.events.arn
+    inbox  = aws_sns_topic.inbox.arn
+  }
+
+  confirmation_timeout_in_minutes = 5
+  endpoint                        = "https://admin.keyforge.cards/hooks/sns"
+  endpoint_auto_confirms          = true
+  protocol                        = "https"
+  topic_arn                       = each.value
+}

@@ -110,9 +110,8 @@ resource "aws_sesv2_configuration_set" "login" {
   }
 }
 
-# The events go to an SNS topic. Subscribe an address in the console to read
-# them (the setup steps of the login repo). The address is personal data,
-# so it is not in this public repository.
+# The events go to an SNS topic. SNS posts them to the hook of the login
+# service, which sends them to Discord (inbox.tf).
 resource "aws_sns_topic" "events" {
   name              = "ses-login-events"
   signature_version = 2
