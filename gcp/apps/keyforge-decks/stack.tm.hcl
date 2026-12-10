@@ -1,8 +1,8 @@
 stack {
   name        = "keyforge-decks Cloud Run"
-  description = "Cloud Run service for keyforge-decks (decks.keyforge.cards)"
+  description = "Cloud Run service and database for keyforge-decks (decks.keyforge.cards)"
   id          = "gcp-apps-keyforge-decks"
-  tags        = ["google", "google-beta", "sops"]
+  tags        = ["google", "google-beta", "postgresql", "sops"]
 
   # The keyforge-data stack makes the database secret and the deck index
   # bucket that this service reads.
