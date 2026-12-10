@@ -1,9 +1,6 @@
 output "domain_urls" {
   description = "Custom domain URLs"
-  value = concat(
-    ["https://${local.app_name}.${local.primary_domain}"],
-    [for d in local.additional_domains : "https://${local.app_name}.${d}"]
-  )
+  value       = [for h in local.hosts : "https://${h}.${local.domain}"]
 }
 
 output "service_url" {
