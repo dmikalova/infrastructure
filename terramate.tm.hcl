@@ -129,7 +129,7 @@ globals {
     postgresql  = "~> 1.25"
     random      = "~> 3.0"
     sops        = "~> 0.3"
-    supabase    = "~> 1.7"
+    supabase    = "~> 1.12"
     tailscale   = "~> 0.29"
   }
 }

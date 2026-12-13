@@ -14,7 +14,7 @@ terraform {
     }
     supabase = {
       source  = "supabase/supabase"
-      version = "~> 1.7"
+      version = "~> 1.12"
     }
   }
 }
