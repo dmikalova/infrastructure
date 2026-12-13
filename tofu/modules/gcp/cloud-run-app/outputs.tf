@@ -27,3 +27,14 @@ output "service_url" {
   description = "Cloud Run service URL"
   value       = google_cloud_run_v2_service.app.uri
 }
+
+output "config_secret_id" {
+  description = "Secret Manager secret ID of the app config, or null when the app has no secrets"
+  value       = length(var.secrets) > 0 ? google_secret_manager_secret.app_config[0].secret_id : null
+}
+
+output "config_secret_version" {
+  description = "Version of the app config secret, or null when the app has no secrets"
+  # The version number inherits secret_data's sensitivity, but is not secret.
+  value = length(var.secrets) > 0 ? nonsensitive(google_secret_manager_secret_version.app_config[0].version) : null
+}
