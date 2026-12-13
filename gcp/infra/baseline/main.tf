@@ -53,7 +53,7 @@ resource "google_project_default_service_accounts" "disable_compute_sa" {
 
 # CI/CD Service Account using Fabric module
 module "ci_service_account" {
-  source = "github.com/GoogleCloudPlatform/cloud-foundation-fabric//modules/iam-service-account?ref=v52.0.0"
+  source = "github.com/GoogleCloudPlatform/cloud-foundation-fabric//modules/iam-service-account?ref=v60.0.0"
 
   name       = "tofu-ci"
   project_id = google_project.main.project_id
@@ -126,7 +126,7 @@ resource "google_billing_account_iam_member" "ci_budgets_admin" {
 
 # OpenTofu state bucket using Fabric module
 module "state_bucket" {
-  source = "github.com/GoogleCloudPlatform/cloud-foundation-fabric//modules/gcs?ref=v52.0.0"
+  source = "github.com/GoogleCloudPlatform/cloud-foundation-fabric//modules/gcs?ref=v60.0.0"
 
   location   = local.gcp_region
   name       = "${google_project.main.project_id}-tfstate"

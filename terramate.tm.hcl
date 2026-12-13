@@ -114,7 +114,7 @@ globals {
   module_versions = {
     fabric = {
       source  = "github.com/GoogleCloudPlatform/cloud-foundation-fabric//modules"
-      version = "v52.0.0"
+      version = "v60.0.0"
     }
   }
 
@@ -123,8 +123,8 @@ globals {
     aws         = "~> 6.0"
     b2          = "~> 0.14"
     github      = "~> 6.0"
-    google      = "~> 7.0"
-    google-beta = "~> 7.0"
+    google      = "~> 8.0"
+    google-beta = "~> 8.0"
     namecheap   = "~> 2.0"
     postgresql  = "~> 1.25"
     random      = "~> 3.0"
