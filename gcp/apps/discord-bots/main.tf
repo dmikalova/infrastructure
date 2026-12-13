@@ -1,6 +1,6 @@
 # discord-bots Cloud Run service and Gateway instance
 #
-# The Discord bot of keyforge.cards. The service at bots.keyforge.cards
+# The Discord bots of keyforge.cards and mklv.tech. The service at bots.keyforge.cards
 # answers the slash commands, which Discord posts to its interactions
 # endpoint. The Gateway instance stays connected to Discord and answers the
 # [card name] brackets in messages, which only the Gateway delivers. Postgres
@@ -62,9 +62,10 @@ module "cloud_run" {
     # transaction pooler.
     DATABASE_URL_SESSION     = module.app_database.database_url_session
     DATABASE_URL_TRANSACTION = module.app_database.database_url_transaction
-    # One Discord application holds every feature. The app reads its
-    # application ID and public key from Discord with this token.
-    DISCORD_BOT_TOKEN = local.discord_secrets.KF_CARDS_BOT_TOKEN
+    # One <NAME>_BOT_TOKEN per Discord application. The app serves each bot
+    # that has a token, and reads its application ID and public key from
+    # Discord. The keyforge application is also the Discord sign-in.
+    KEYFORGE_BOT_TOKEN = local.discord_secrets.KEYFORGE_BOT_TOKEN
   }
 }
 
