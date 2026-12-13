@@ -32,6 +32,10 @@ module "repositories" {
       description = "priority-queued agent loop harness"
       topics      = ["mklv-deploy"]
     }
+    discord-bots = {
+      description = "Discord bots of keyforge.cards: card lookup and rulings review"
+      topics      = ["keyforge-cards", "mklv-deploy"]
+    }
     dmikalova = {
       # Never conformed: the profile README, not a code project.
       conform     = false
