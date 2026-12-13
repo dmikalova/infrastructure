@@ -1,6 +1,6 @@
 stack {
   name        = "keyforge-learn Cloud Run"
-  description = "Cloud Run service for the KeyForge learn-to-play guide (learn.keyforge.cards)"
+  description = "Cloud Run service and database for the KeyForge learn-to-play guide and rulings (learn.keyforge.cards)"
   id          = "gcp-apps-keyforge-learn"
   tags        = ["google", "google-beta", "sops"]
 
@@ -11,5 +11,6 @@ stack {
     "/gcp/infra/platform",
     "/gcp/infra/workload-identity-federation",
     "/github/dmikalova",
+    "/supabase/mklv",
   ]
 }

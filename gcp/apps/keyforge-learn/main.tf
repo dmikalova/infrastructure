@@ -1,14 +1,44 @@
 # keyforge-learn Cloud Run service
 #
-# The KeyForge learn-to-play guide and rules glossary at
-# learn.keyforge.cards. The service has no database and no dataset. The guide
-# and the glossary are embedded in the binary. Its one secret is the Discord
-# webhook that the feedback button posts to.
+# The KeyForge learn-to-play guide, the rules glossary and the rulings at
+# learn.keyforge.cards. The guide and the glossary are embedded in the binary.
+# Postgres holds the rulings and their review: drafts, approvals and
+# revisions. Only signed-in users with a rulings role see the review.
 
 locals {
   app_name        = "keyforge-learn"
   domain          = "keyforge.cards"
   discord_secrets = provider::sops::file("${local.repo_root}/secrets/discord.sops.json").data
+}
+
+# Database
+
+module "supabase_config" {
+  source = "${local.modules_dir}/supabase/config"
+
+  project_id  = local.project_id
+  secret_name = "supabase-mklv"
+}
+
+# Session pooler (port 5432): IPv4 + prepared statements - required for Terraform DDL
+# Transaction pooler (port 6543): IPv4, no prepared statements - used for app runtime
+provider "postgresql" {
+  connect_timeout = 15
+  database        = module.supabase_config.values.db_name
+  host            = module.supabase_config.values.db_session_host
+  password        = module.supabase_config.values.db_password
+  port            = tonumber(module.supabase_config.values.db_session_port)
+  scheme          = "postgres"
+  superuser       = false
+  username        = module.supabase_config.values.db_user
+}
+
+module "app_database" {
+  source = "${local.modules_dir}/supabase/app-database"
+
+  app_name             = local.app_name
+  supabase_project_ref = module.supabase_config.values.project_ref
+  supabase_region      = module.supabase_config.values.region
 }
 
 # Cloud Run
@@ -26,6 +56,10 @@ module "cloud_run" {
   gcp_region     = local.gcp_region
 
   secrets = {
+    # CI reads the session URL to apply db/schema.hcl. The app uses the
+    # transaction pooler.
+    DATABASE_URL_SESSION     = module.app_database.database_url_session
+    DATABASE_URL_TRANSACTION = module.app_database.database_url_transaction
     # Feedback from the site goes to the Discord feedback channel.
     DISCORD_WEBHOOK = local.discord_secrets.FEEDBACK_WEBHOOK_URL
   }
