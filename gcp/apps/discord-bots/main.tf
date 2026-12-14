@@ -43,6 +43,20 @@ module "app_database" {
   supabase_region      = module.supabase_config.values.region
 }
 
+# Learn bot secret
+#
+# The keyforge-learn stack makes the bearer secret of the learn bot API. The
+# Gateway instance sends it to read the rulings that wait for review.
+
+module "learn_bot" {
+  source = "${local.modules_dir}/gcp/secret-manager-secret-data"
+
+  project_id = local.project_id
+  secrets = {
+    learn = "keyforge-learn-bot"
+  }
+}
+
 # Cloud Run
 #
 # Discord drops an interaction that gets no answer in 3 seconds, so the
@@ -66,6 +80,7 @@ module "cloud_run" {
     # that has a token, and reads its application ID and public key from
     # Discord. The keyforge application is also the Discord sign-in.
     KEYFORGE_BOT_TOKEN = local.discord_secrets.KEYFORGE_BOT_TOKEN
+    LEARN_BOT_SECRET   = module.learn_bot.json.learn.LEARN_BOT_SECRET
   }
 }
 

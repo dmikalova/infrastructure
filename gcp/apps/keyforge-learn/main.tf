@@ -41,6 +41,27 @@ module "app_database" {
   supabase_region      = module.supabase_config.values.region
 }
 
+# Bot secret
+#
+# The Discord bot sends this bearer secret to the learn bot API, which lists
+# the rulings that wait for review. No person chose it, so tofu makes it.
+# The discord-bots stack reads it from the keyforge-learn-bot secret.
+
+resource "random_password" "bot_secret" {
+  length  = 48
+  special = false
+}
+
+module "bot_secret" {
+  source = "${local.modules_dir}/gcp/secret-manager-project-secret"
+
+  project_id = local.project_id
+  secret_id  = "${local.app_name}-bot"
+  data = {
+    LEARN_BOT_SECRET = random_password.bot_secret.result
+  }
+}
+
 # Cloud Run
 #
 # The module maps learn.keyforge.cards and creates its CNAME in the
@@ -62,5 +83,7 @@ module "cloud_run" {
     DATABASE_URL_TRANSACTION = module.app_database.database_url_transaction
     # Feedback from the site goes to the Discord feedback channel.
     DISCORD_WEBHOOK = local.discord_secrets.FEEDBACK_WEBHOOK_URL
+    # The bearer secret of the Discord bot for the learn bot API.
+    LEARN_BOT_SECRET = random_password.bot_secret.result
   }
 }
