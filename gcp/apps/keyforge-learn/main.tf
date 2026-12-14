@@ -59,6 +59,23 @@ module "bot_secret" {
   secret_id  = "${local.app_name}-bot"
   data = {
     LEARN_BOT_SECRET = random_password.bot_secret.result
+    # The bearer secret of the login service API.
+    LOGIN_SERVICE_SECRET = module.login_service.json.login.LOGIN_SERVICE_SECRET
+  }
+}
+
+# Login service secret
+#
+# The login stack makes the bearer secret of the login service API. Learn
+# uses it to find the user of a Discord account that reacts to an
+# assessment post.
+
+module "login_service" {
+  source = "${local.modules_dir}/gcp/secret-manager-secret-data"
+
+  project_id = local.project_id
+  secrets = {
+    login = "login-service"
   }
 }
 
@@ -85,5 +102,7 @@ module "cloud_run" {
     DISCORD_WEBHOOK = local.discord_secrets.FEEDBACK_WEBHOOK_URL
     # The bearer secret of the Discord bot for the learn bot API.
     LEARN_BOT_SECRET = random_password.bot_secret.result
+    # The bearer secret of the login service API.
+    LOGIN_SERVICE_SECRET = module.login_service.json.login.LOGIN_SERVICE_SECRET
   }
 }

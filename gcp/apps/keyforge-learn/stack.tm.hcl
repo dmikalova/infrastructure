@@ -6,6 +6,7 @@ stack {
 
   after = [
     "/gcp/apps/keyforge-cards",
+    "/gcp/apps/login",
     "/gcp/infra/baseline",
     "/gcp/infra/domains",
     "/gcp/infra/platform",

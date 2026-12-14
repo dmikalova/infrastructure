@@ -88,6 +88,28 @@ resource "random_password" "kek" {
   special = false
 }
 
+# Service secret
+#
+# The other keyforge.cards services send this bearer secret to the login
+# service API, such as the lookup of the user of a Discord account. No person
+# chose it, so tofu makes it. The keyforge-learn stack reads it from the
+# login-service secret.
+
+resource "random_password" "service_secret" {
+  length  = 48
+  special = false
+}
+
+module "service_secret" {
+  source = "${local.modules_dir}/gcp/secret-manager-project-secret"
+
+  project_id = local.project_id
+  secret_id  = "${local.app_name}-service"
+  data = {
+    LOGIN_SERVICE_SECRET = random_password.service_secret.result
+  }
+}
+
 # Cloud Run
 #
 # The custom domains are below, not in the module, because the service has
@@ -114,6 +136,9 @@ module "cloud_run" {
     DATABASE_URL_TRANSACTION = module.app_database.database_url_transaction
 
     KEY_ENCRYPTION_KEY = random_password.kek.result
+
+    # The bearer secret of the service API for the other services.
+    SERVICE_SECRET = random_password.service_secret.result
 
     # The client is in the project keyforge-cards-auth (ADR 0013).
     GOOGLE_CLIENT_ID      = local.gcp_secrets.KEYFORGE_CARDS_OAUTH_CLIENT_ID
