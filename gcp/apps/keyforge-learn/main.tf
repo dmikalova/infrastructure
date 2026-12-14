@@ -9,6 +9,8 @@ locals {
   app_name        = "keyforge-learn"
   domain          = "keyforge.cards"
   discord_secrets = provider::sops::file("${local.repo_root}/secrets/discord.sops.json").data
+  # The shared public bucket of the keyforge-cards stack.
+  public_bucket = "mklv-keyforge-cards-public"
 }
 
 # Database
@@ -93,6 +95,12 @@ module "cloud_run" {
   gcp_project_id = local.project_id
   gcp_region     = local.gcp_region
 
+  env_vars = {
+    # Learn writes the published rulings to rulings/latest.json in this
+    # bucket for the other keyforge.cards sites (learn docs/rulings-feed.md).
+    RULINGS_FEED_BUCKET = local.public_bucket
+  }
+
   secrets = {
     # CI reads the session URL to apply db/schema.hcl. The app uses the
     # transaction pooler.
@@ -104,5 +112,22 @@ module "cloud_run" {
     LEARN_BOT_SECRET = random_password.bot_secret.result
     # The bearer secret of the login service API.
     LOGIN_SERVICE_SECRET = module.login_service.json.login.LOGIN_SERVICE_SECRET
+  }
+}
+
+# Rulings feed
+#
+# Learn may write only under rulings/ in the shared public bucket. objectUser
+# has the delete permission that an upload over an object needs.
+
+resource "google_storage_bucket_iam_member" "rulings_feed" {
+  bucket = local.public_bucket
+  member = "serviceAccount:${module.cloud_run.service_account_email}"
+  role   = "roles/storage.objectUser"
+
+  condition {
+    title       = "rulings-feed-only"
+    description = "Only the objects under rulings/"
+    expression  = "resource.name.startsWith(\"projects/_/buckets/${local.public_bucket}/objects/rulings/\")"
   }
 }
