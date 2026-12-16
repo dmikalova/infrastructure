@@ -97,6 +97,20 @@ resource "google_artifact_registry_repository_iam_member" "ghcr_deploy" {
   role       = "roles/artifactregistry.reader"
 }
 
+# A cache refetches what it deleted, so it keeps nothing for long.
+locals {
+  cache_cleanup_policies = [
+    {
+      id     = "delete-old"
+      action = "DELETE"
+      condition = {
+        older_than = "2592000s" # 30 days
+      }
+      most_recent_versions = null
+    },
+  ]
+}
+
 # Artifact Registry - remote repository caching Docker Hub
 # The CI image builds pull base images such as golang through it, so that
 # Docker Hub rate limits on the shared runners do not fail a deploy.
@@ -115,7 +129,7 @@ resource "google_artifact_registry_repository" "dockerhub" {
   }
 
   dynamic "cleanup_policies" {
-    for_each = local.artifact_cleanup_policies
+    for_each = local.cache_cleanup_policies
     content {
       id     = cleanup_policies.value.id
       action = cleanup_policies.value.action
