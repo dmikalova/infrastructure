@@ -97,6 +97,56 @@ resource "google_artifact_registry_repository_iam_member" "ghcr_deploy" {
   role       = "roles/artifactregistry.reader"
 }
 
+# Artifact Registry - remote repository caching Docker Hub
+# The CI image builds pull base images such as golang through it, so that
+# Docker Hub rate limits on the shared runners do not fail a deploy.
+resource "google_artifact_registry_repository" "dockerhub" {
+  description   = "Remote repository caching Docker Hub"
+  format        = "DOCKER"
+  location      = local.gcp_region
+  mode          = "REMOTE_REPOSITORY"
+  project       = local.project_id
+  repository_id = "dockerhub"
+
+  remote_repository_config {
+    docker_repository {
+      public_repository = "DOCKER_HUB"
+    }
+  }
+
+  dynamic "cleanup_policies" {
+    for_each = local.artifact_cleanup_policies
+    content {
+      id     = cleanup_policies.value.id
+      action = cleanup_policies.value.action
+
+      dynamic "condition" {
+        for_each = cleanup_policies.value.condition != null ? [cleanup_policies.value.condition] : []
+        content {
+          newer_than = try(condition.value.newer_than, null)
+          older_than = try(condition.value.older_than, null)
+        }
+      }
+
+      dynamic "most_recent_versions" {
+        for_each = cleanup_policies.value.most_recent_versions != null ? [cleanup_policies.value.most_recent_versions] : []
+        content {
+          keep_count = most_recent_versions.value.keep_count
+        }
+      }
+    }
+  }
+}
+
+# Grant GitHub Actions deploy SA access to pull base images in the builds
+resource "google_artifact_registry_repository_iam_member" "dockerhub_deploy" {
+  location   = google_artifact_registry_repository.dockerhub.location
+  member     = "serviceAccount:github-actions-deploy@${local.project_id}.iam.gserviceaccount.com"
+  project    = local.project_id
+  repository = google_artifact_registry_repository.dockerhub.name
+  role       = "roles/artifactregistry.reader"
+}
+
 # Artifact Registry - remote repository proxying Microsoft Container Registry
 # Allows Cloud Run to pull images like Playwright from MCR
 resource "google_artifact_registry_repository" "mcr" {
