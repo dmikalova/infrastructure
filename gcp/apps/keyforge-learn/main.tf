@@ -96,6 +96,9 @@ module "cloud_run" {
   gcp_region     = local.gcp_region
 
   env_vars = {
+    # The login service exports and deletes the rulings data of a person
+    # (login ADR 0004). Only its service account may call those endpoints.
+    ACCOUNT_DATA_CALLERS = "login-run@${local.project_id}.iam.gserviceaccount.com"
     # Learn writes the published rulings to rulings/latest.json in this
     # bucket for the other keyforge.cards sites (learn docs/rulings-feed.md).
     RULINGS_FEED_BUCKET = local.public_bucket
