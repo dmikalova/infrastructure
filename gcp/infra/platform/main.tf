@@ -2,222 +2,96 @@
 #
 # Shared infrastructure for apps: container registry, domains, etc.
 
-# Artifact Registry cleanup: keep images from last 3 months OR last 50 (whichever is more)
-locals {
-  artifact_cleanup_policies = [
-    {
-      id     = "keep-recent-3-months"
-      action = "KEEP"
-      condition = {
-        newer_than = "7776000s" # 90 days
-      }
-      most_recent_versions = null
-    },
-    {
-      id        = "keep-last-50"
-      action    = "KEEP"
-      condition = null
-      most_recent_versions = {
-        keep_count = 50
-      }
-    },
-    {
-      id     = "delete-old"
-      action = "DELETE"
-      condition = {
-        older_than = "7776000s" # 90 days
-      }
-      most_recent_versions = null
-    },
-  ]
-}
+# Artifact Registry caches
+#
+# Cloud Run pulls the app images from GHCR, and the CI builds pull base images
+# from Docker Hub and MCR, through these caches. Each cache has the standard
+# cleanup policy of the module: 14 days, and the 5 newest images of each
+# package always stay. GHCR keeps every image, so a deleted cache entry comes
+# back on the next pull.
 
-# Artifact Registry - remote repository proxying GitHub Container Registry
-# Allows Cloud Run to pull images from GHCR through Artifact Registry
-resource "google_artifact_registry_repository" "ghcr" {
-  description   = "Remote repository proxying GitHub Container Registry"
-  format        = "DOCKER"
-  mode          = "REMOTE_REPOSITORY"
-  location      = local.gcp_region
-  project       = local.project_id
-  repository_id = "ghcr"
-
-  remote_repository_config {
-    docker_repository {
-      custom_repository {
-        uri = "https://ghcr.io"
-      }
-    }
-  }
-
-  dynamic "cleanup_policies" {
-    for_each = local.artifact_cleanup_policies
-    content {
-      id     = cleanup_policies.value.id
-      action = cleanup_policies.value.action
-
-      dynamic "condition" {
-        for_each = cleanup_policies.value.condition != null ? [cleanup_policies.value.condition] : []
-        content {
-          newer_than = try(condition.value.newer_than, null)
-          older_than = try(condition.value.older_than, null)
-        }
-      }
-
-      dynamic "most_recent_versions" {
-        for_each = cleanup_policies.value.most_recent_versions != null ? [cleanup_policies.value.most_recent_versions] : []
-        content {
-          keep_count = most_recent_versions.value.keep_count
-        }
-      }
-    }
-  }
-}
-
-# Grant Cloud Run default service agent access to pull from Artifact Registry
-# This allows any Cloud Run service in the project to pull images
 data "google_project" "main" {
   project_id = local.project_id
 }
 
-resource "google_artifact_registry_repository_iam_member" "ghcr_cloudrun" {
-  location   = google_artifact_registry_repository.ghcr.location
-  member     = "serviceAccount:service-${data.google_project.main.number}@serverless-robot-prod.iam.gserviceaccount.com"
-  project    = local.project_id
-  repository = google_artifact_registry_repository.ghcr.name
-  role       = "roles/artifactregistry.reader"
-}
-
-# Grant GitHub Actions deploy SA access to pull images for deployment
-resource "google_artifact_registry_repository_iam_member" "ghcr_deploy" {
-  location   = google_artifact_registry_repository.ghcr.location
-  member     = "serviceAccount:github-actions-deploy@${local.project_id}.iam.gserviceaccount.com"
-  project    = local.project_id
-  repository = google_artifact_registry_repository.ghcr.name
-  role       = "roles/artifactregistry.reader"
-}
-
-# A cache refetches what it deleted, so it keeps nothing for long.
 locals {
-  cache_cleanup_policies = [
-    {
-      id     = "delete-old"
-      action = "DELETE"
-      condition = {
-        older_than = "2592000s" # 30 days
-      }
-      most_recent_versions = null
-    },
-  ]
+  cloud_run_agent = "serviceAccount:service-${data.google_project.main.number}@serverless-robot-prod.iam.gserviceaccount.com"
+  deploy_sa       = "serviceAccount:github-actions-deploy@${local.project_id}.iam.gserviceaccount.com"
 }
 
-# Artifact Registry - remote repository caching Docker Hub
-# The CI image builds pull base images such as golang through it, so that
-# Docker Hub rate limits on the shared runners do not fail a deploy.
-resource "google_artifact_registry_repository" "dockerhub" {
-  description   = "Remote repository caching Docker Hub"
-  format        = "DOCKER"
-  location      = local.gcp_region
-  mode          = "REMOTE_REPOSITORY"
-  project       = local.project_id
-  repository_id = "dockerhub"
+module "ghcr" {
+  source = "${local.modules_dir}/gcp/artifact-registry-cache"
 
-  remote_repository_config {
-    docker_repository {
-      public_repository = "DOCKER_HUB"
-    }
-  }
-
-  dynamic "cleanup_policies" {
-    for_each = local.cache_cleanup_policies
-    content {
-      id     = cleanup_policies.value.id
-      action = cleanup_policies.value.action
-
-      dynamic "condition" {
-        for_each = cleanup_policies.value.condition != null ? [cleanup_policies.value.condition] : []
-        content {
-          newer_than = try(condition.value.newer_than, null)
-          older_than = try(condition.value.older_than, null)
-        }
-      }
-
-      dynamic "most_recent_versions" {
-        for_each = cleanup_policies.value.most_recent_versions != null ? [cleanup_policies.value.most_recent_versions] : []
-        content {
-          keep_count = most_recent_versions.value.keep_count
-        }
-      }
-    }
-  }
+  description    = "Remote repository proxying GitHub Container Registry"
+  gcp_region     = local.gcp_region
+  project_id     = local.project_id
+  reader_members = [local.cloud_run_agent, local.deploy_sa]
+  repository_id  = "ghcr"
+  upstream_url   = "https://ghcr.io"
 }
 
-# Grant GitHub Actions deploy SA access to pull base images in the builds
-resource "google_artifact_registry_repository_iam_member" "dockerhub_deploy" {
-  location   = google_artifact_registry_repository.dockerhub.location
-  member     = "serviceAccount:github-actions-deploy@${local.project_id}.iam.gserviceaccount.com"
-  project    = local.project_id
-  repository = google_artifact_registry_repository.dockerhub.name
-  role       = "roles/artifactregistry.reader"
+module "dockerhub" {
+  source = "${local.modules_dir}/gcp/artifact-registry-cache"
+
+  description       = "Remote repository caching Docker Hub"
+  gcp_region        = local.gcp_region
+  project_id        = local.project_id
+  public_repository = "DOCKER_HUB"
+  reader_members    = [local.deploy_sa]
+  repository_id     = "dockerhub"
 }
 
-# Artifact Registry - remote repository proxying Microsoft Container Registry
-# Allows Cloud Run to pull images like Playwright from MCR
-resource "google_artifact_registry_repository" "mcr" {
-  description   = "Remote repository proxying Microsoft Container Registry"
-  format        = "DOCKER"
-  location      = local.gcp_region
-  mode          = "REMOTE_REPOSITORY"
-  project       = local.project_id
-  repository_id = "mcr"
+module "mcr" {
+  source = "${local.modules_dir}/gcp/artifact-registry-cache"
 
-  remote_repository_config {
-    docker_repository {
-      custom_repository {
-        uri = "https://mcr.microsoft.com"
-      }
-    }
-  }
-
-  dynamic "cleanup_policies" {
-    for_each = local.artifact_cleanup_policies
-    content {
-      id     = cleanup_policies.value.id
-      action = cleanup_policies.value.action
-
-      dynamic "condition" {
-        for_each = cleanup_policies.value.condition != null ? [cleanup_policies.value.condition] : []
-        content {
-          newer_than = try(condition.value.newer_than, null)
-          older_than = try(condition.value.older_than, null)
-        }
-      }
-
-      dynamic "most_recent_versions" {
-        for_each = cleanup_policies.value.most_recent_versions != null ? [cleanup_policies.value.most_recent_versions] : []
-        content {
-          keep_count = most_recent_versions.value.keep_count
-        }
-      }
-    }
-  }
+  description    = "Remote repository proxying Microsoft Container Registry"
+  gcp_region     = local.gcp_region
+  project_id     = local.project_id
+  reader_members = [local.cloud_run_agent, local.deploy_sa]
+  repository_id  = "mcr"
+  upstream_url   = "https://mcr.microsoft.com"
 }
 
-resource "google_artifact_registry_repository_iam_member" "mcr_cloudrun" {
-  location   = google_artifact_registry_repository.mcr.location
-  member     = "serviceAccount:service-${data.google_project.main.number}@serverless-robot-prod.iam.gserviceaccount.com"
-  project    = local.project_id
-  repository = google_artifact_registry_repository.mcr.name
-  role       = "roles/artifactregistry.reader"
+# The caches moved into the module. Keep these until the move is applied.
+
+moved {
+  from = google_artifact_registry_repository.ghcr
+  to   = module.ghcr.google_artifact_registry_repository.main
 }
 
-# Grant GitHub Actions deploy SA access to pull MCR images for deployment
-resource "google_artifact_registry_repository_iam_member" "mcr_deploy" {
-  location   = google_artifact_registry_repository.mcr.location
-  member     = "serviceAccount:github-actions-deploy@${local.project_id}.iam.gserviceaccount.com"
-  project    = local.project_id
-  repository = google_artifact_registry_repository.mcr.name
-  role       = "roles/artifactregistry.reader"
+moved {
+  from = google_artifact_registry_repository.dockerhub
+  to   = module.dockerhub.google_artifact_registry_repository.main
+}
+
+moved {
+  from = google_artifact_registry_repository.mcr
+  to   = module.mcr.google_artifact_registry_repository.main
+}
+
+moved {
+  from = google_artifact_registry_repository_iam_member.ghcr_cloudrun
+  to   = module.ghcr.google_artifact_registry_repository_iam_member.readers["serviceAccount:service-443065563587@serverless-robot-prod.iam.gserviceaccount.com"]
+}
+
+moved {
+  from = google_artifact_registry_repository_iam_member.ghcr_deploy
+  to   = module.ghcr.google_artifact_registry_repository_iam_member.readers["serviceAccount:github-actions-deploy@mklv-infrastructure.iam.gserviceaccount.com"]
+}
+
+moved {
+  from = google_artifact_registry_repository_iam_member.dockerhub_deploy
+  to   = module.dockerhub.google_artifact_registry_repository_iam_member.readers["serviceAccount:github-actions-deploy@mklv-infrastructure.iam.gserviceaccount.com"]
+}
+
+moved {
+  from = google_artifact_registry_repository_iam_member.mcr_cloudrun
+  to   = module.mcr.google_artifact_registry_repository_iam_member.readers["serviceAccount:service-443065563587@serverless-robot-prod.iam.gserviceaccount.com"]
+}
+
+moved {
+  from = google_artifact_registry_repository_iam_member.mcr_deploy
+  to   = module.mcr.google_artifact_registry_repository_iam_member.readers["serviceAccount:github-actions-deploy@mklv-infrastructure.iam.gserviceaccount.com"]
 }
 
 # Discord webhooks for deploy and conformance notifications
