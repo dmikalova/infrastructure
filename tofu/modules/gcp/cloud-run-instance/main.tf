@@ -20,11 +20,13 @@ resource "google_cloud_run_v2_instance" "app" {
   default_uri_disabled = true
   deletion_policy      = var.deletion_protection ? "PREVENT" : "DELETE"
   ingress              = "INGRESS_TRAFFIC_INTERNAL_ONLY"
-  launch_stage         = "BETA"
-  location             = var.gcp_region
-  name                 = local.instance_name
-  project              = var.gcp_project_id
-  service_account      = local.service_account_email
+  # Cloud Run instances are GA. A BETA value makes each apply try a downgrade,
+  # which hangs for 20 minutes and fails with an Error 500.
+  launch_stage    = "GA"
+  location        = var.gcp_region
+  name            = local.instance_name
+  project         = var.gcp_project_id
+  service_account = local.service_account_email
 
   # A run stops after 7 days. ALWAYS starts it again, and also after a crash.
   restart_policy = "ALWAYS"
