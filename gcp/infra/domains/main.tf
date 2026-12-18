@@ -50,7 +50,22 @@ resource "google_dns_record_set" "verification" {
 
 # Search Console domain properties
 
+# The Site Verification API needs its own OAuth scope. The default provider
+# asks only for cloud-platform.
+provider "google" {
+  alias                       = "siteverification"
+  impersonate_service_account = local.service_account_id
+  project                     = local.project_id
+  region                      = local.gcp_region
+  scopes = [
+    "https://www.googleapis.com/auth/cloud-platform",
+    "https://www.googleapis.com/auth/siteverification",
+    "https://www.googleapis.com/auth/userinfo.email",
+  ]
+}
+
 data "google_site_verification_token" "search_console" {
+  provider = google.siteverification
   for_each = toset(local.search_console_domains)
 
   identifier          = each.value
@@ -59,6 +74,7 @@ data "google_site_verification_token" "search_console" {
 }
 
 resource "google_site_verification_web_resource" "search_console" {
+  provider = google.siteverification
   for_each = toset(local.search_console_domains)
 
   verification_method = "DNS_TXT"
@@ -74,6 +90,7 @@ resource "google_site_verification_web_resource" "search_console" {
 # Keep the owner on a destroy, so a tofu change cannot lock the owner out of
 # Search Console.
 resource "google_site_verification_owner" "search_console" {
+  provider = google.siteverification
   for_each = toset(local.search_console_domains)
 
   deletion_policy = "ABANDON"
