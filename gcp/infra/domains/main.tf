@@ -17,6 +17,11 @@ locals {
     "keyforge.cards" = local.gcp_secrets.DNS_VERIFICATION_KEYFORGE_CARDS
     "mklv.tech"      = local.gcp_secrets.DNS_VERIFICATION_MKLV_TECH
   }
+
+  # Domains with a Search Console property. The CI service account verifies
+  # each domain, then adds the owner as a verified owner.
+  search_console_domains = ["keyforge.cards"]
+  owner_email            = provider::sops::file("${local.repo_root}/secrets/dmikalova.sops.json").data.email
 }
 
 module "dns_zones" {
@@ -28,13 +33,50 @@ module "dns_zones" {
 }
 
 # Google domain verification TXT records for Cloud Run domain mapping
+# The record also holds the Search Console token of the CI service account.
 resource "google_dns_record_set" "verification" {
   for_each = local.verification_tokens
 
   managed_zone = module.dns_zones[each.key].zone_name
   name         = "${each.key}."
   project      = local.project_id
-  rrdatas      = ["\"${each.value}\""]
-  ttl          = 300
-  type         = "TXT"
+  rrdatas = concat(
+    ["\"${each.value}\""],
+    contains(local.search_console_domains, each.key) ? ["\"${data.google_site_verification_token.search_console[each.key].token}\""] : [],
+  )
+  ttl  = 300
+  type = "TXT"
+}
+
+# Search Console domain properties
+
+data "google_site_verification_token" "search_console" {
+  for_each = toset(local.search_console_domains)
+
+  identifier          = each.value
+  type                = "INET_DOMAIN"
+  verification_method = "DNS_TXT"
+}
+
+resource "google_site_verification_web_resource" "search_console" {
+  for_each = toset(local.search_console_domains)
+
+  verification_method = "DNS_TXT"
+
+  site {
+    identifier = each.value
+    type       = "INET_DOMAIN"
+  }
+
+  depends_on = [google_dns_record_set.verification]
+}
+
+# Keep the owner on a destroy, so a tofu change cannot lock the owner out of
+# Search Console.
+resource "google_site_verification_owner" "search_console" {
+  for_each = toset(local.search_console_domains)
+
+  deletion_policy = "ABANDON"
+  email           = local.owner_email
+  web_resource_id = google_site_verification_web_resource.search_console[each.key].web_resource_id
 }

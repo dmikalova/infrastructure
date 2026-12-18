@@ -41,6 +41,7 @@ resource "google_project_service" "apis" {
     "pubsub.googleapis.com",           # Pub/Sub (the alerts topic)
     "run.googleapis.com",              # Cloud Run
     "secretmanager.googleapis.com",    # Secret Manager
+    "siteverification.googleapis.com", # Site Verification (Search Console owners)
   ])
 }
 
