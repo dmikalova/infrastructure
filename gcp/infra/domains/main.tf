@@ -19,9 +19,8 @@ locals {
   }
 
   # Domains with a Search Console property. The CI service account verifies
-  # each domain, then adds the owner as a verified owner.
+  # each domain.
   search_console_domains = ["keyforge.cards"]
-  owner_email            = provider::sops::file("${local.repo_root}/secrets/dmikalova.sops.json").data.email
 }
 
 module "dns_zones" {
@@ -87,13 +86,7 @@ resource "google_site_verification_web_resource" "search_console" {
   depends_on = [google_dns_record_set.verification]
 }
 
-# Keep the owner on a destroy, so a tofu change cannot lock the owner out of
-# Search Console.
-resource "google_site_verification_owner" "search_console" {
-  provider = google.siteverification
-  for_each = toset(local.search_console_domains)
-
-  deletion_policy = "ABANDON"
-  email           = local.owner_email
-  web_resource_id = google_site_verification_web_resource.search_console[each.key].web_resource_id
-}
+# The owner (dmikalova.sops.json email) is a verified owner of each property.
+# The first apply added it with google_site_verification_owner. That
+# resource fails its read after a create ("root object was present, but now
+# absent"), so it is not kept here. Add a new owner in Search Console.
