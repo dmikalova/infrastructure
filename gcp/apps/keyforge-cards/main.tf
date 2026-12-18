@@ -2,13 +2,14 @@
 #
 # Landing pages for keyforge.cards served from a single Cloud Run service.
 # The app routes by request host to serve the apex site plus the amasser
-# subdomain, so both domains map to this one service. bingo.keyforge.cards
-# moved to the keyforge-bingo service.
+# subdomain, so both domains map to this one service. www.keyforge.cards maps
+# here too, and the app sends it to keyforge.cards with a 301.
+# bingo.keyforge.cards moved to the keyforge-bingo service.
 
 locals {
   app_name        = "keyforge-cards"
   domain          = "keyforge.cards"
-  subdomains      = ["amasser"]
+  subdomains      = ["amasser", "www"]
   discord_secrets = provider::sops::file("${local.repo_root}/secrets/discord.sops.json").data
 }
 
@@ -44,7 +45,7 @@ module "cloud_run" {
 
 # Subdomain Domain Mappings
 #
-# amasser.keyforge.cards maps to the same service for
+# amasser.keyforge.cards and www.keyforge.cards map to the same service for
 # host-based routing.
 
 resource "google_cloud_run_domain_mapping" "subdomains" {
