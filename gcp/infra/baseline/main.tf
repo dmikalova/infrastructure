@@ -40,6 +40,7 @@ resource "google_project_service" "apis" {
     "pagespeedonline.googleapis.com",  # PageSpeed Insights (Lighthouse scores)
     "pubsub.googleapis.com",           # Pub/Sub (the alerts topic)
     "run.googleapis.com",              # Cloud Run
+    "searchconsole.googleapis.com",    # Search Console (sitemap submits)
     "secretmanager.googleapis.com",    # Secret Manager
     "siteverification.googleapis.com", # Site Verification (Search Console owners)
   ])
