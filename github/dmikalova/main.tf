@@ -154,6 +154,10 @@ module "repositories" {
       description = "manage tasks"
       topics      = ["mklv-deploy", "mklv-tech"]
     }
+    userscripts = {
+      description = "Personal MV3 extension that loads user scripts from this repo, runs them on a schedule, and syncs their state to mklv.tech."
+      topics      = ["mklv-tech"]
+    }
     vex = {
       description = "a KeyForge-style card game engine in Go, playable in the browser"
       topics      = ["mklv-deploy", "mklv-tech"]
