@@ -9,6 +9,8 @@ locals {
   app_name        = "keyforge-learn"
   domain          = "keyforge.cards"
   discord_secrets = provider::sops::file("${local.repo_root}/secrets/discord.sops.json").data
+  # The bot password of Archon Arcana, for the save of an export.
+  aa_secrets = provider::sops::file("${local.repo_root}/secrets/archon-arcana.sops.json").data
   # The shared public bucket of the keyforge-cards stack.
   public_bucket = "mklv-keyforge-cards-public"
 }
@@ -115,6 +117,10 @@ module "cloud_run" {
     LEARN_BOT_SECRET = random_password.bot_secret.result
     # The bearer secret of the login service API.
     LOGIN_SERVICE_SECRET = module.login_service.json.login.LOGIN_SERVICE_SECRET
+    # The bot password of Archon Arcana. An admin or a timing chart editor
+    # saves an export with it (learn docs/archon-arcana.md).
+    AA_BOT_USERNAME = local.aa_secrets.BOT_USERNAME
+    AA_BOT_PASSWORD = local.aa_secrets.BOT_PASSWORD
   }
 }
 
