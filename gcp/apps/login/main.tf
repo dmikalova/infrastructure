@@ -145,6 +145,7 @@ module "cloud_run" {
     GOOGLE_CLIENT_SECRET  = local.gcp_secrets.KEYFORGE_CARDS_OAUTH_CLIENT_SECRET
     DISCORD_CLIENT_ID     = local.discord_secrets.LOGIN_DISCORD_CLIENT_ID
     DISCORD_CLIENT_SECRET = local.discord_secrets.LOGIN_DISCORD_CLIENT_SECRET
+    DISCORD_BOT_TOKEN     = local.discord_secrets.KEYFORGE_BOT_TOKEN
     SES_ROLE_ARN          = local.ses_role_arn
 
     # The user IDs of the admins, comma-separated.
