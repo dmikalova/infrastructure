@@ -268,6 +268,9 @@ resource "google_cloud_run_v2_service" "app" {
       client_version,
       template[0].containers[0].image,
       template[0].revision,
+      # A job outside OpenTofu sets it to roll a new revision, such as the
+      # deck index build of keyforge-data.
+      template[0].annotations["mklv.tech/index-version"],
     ]
 
     # The main service of the app owns the secret and the public bucket.

@@ -232,3 +232,21 @@ resource "google_storage_bucket_iam_member" "keyforge_data_writes_locales" {
     expression = "resource.name.startsWith(\"projects/_/buckets/mklv-keyforge-cards-public/objects/data/cards/\") || resource.name == \"projects/_/buckets/mklv-keyforge-cards-public/objects/data/locales.json\" || resource.name.startsWith(\"projects/_/buckets/mklv-keyforge-cards-public/objects/images/cards/\") || resource.name.startsWith(\"projects/_/buckets/mklv-keyforge-cards-public/objects/images/accolades/\")"
   }
 }
+
+# The service belongs to the keyforge-decks stack. `kfdata build-index` sets
+# the annotation mklv.tech/index-version on its template after a new index,
+# so Cloud Run rolls a new revision that boots on it. The old revision serves
+# until the new one is ready. The update needs actAs on the runtime account.
+resource "google_cloud_run_v2_service_iam_member" "keyforge_data_rolls_decks" {
+  location = local.gcp_region
+  member   = "serviceAccount:${google_service_account.keyforge_data.email}"
+  name     = "keyforge-decks"
+  project  = local.project_id
+  role     = "roles/run.developer"
+}
+
+resource "google_service_account_iam_member" "keyforge_data_acts_as_decks" {
+  member             = "serviceAccount:${google_service_account.keyforge_data.email}"
+  role               = "roles/iam.serviceAccountUser"
+  service_account_id = "projects/${local.project_id}/serviceAccounts/keyforge-decks-run@${local.project_id}.iam.gserviceaccount.com"
+}
