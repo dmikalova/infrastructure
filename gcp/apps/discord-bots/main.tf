@@ -101,6 +101,7 @@ module "gateway" {
 
   # Off while tofu replaces the instance: every update of it answers 500.
   deletion_protection = false
+  replace_key         = "stuck-update-500"
 
   # The instance runs as the service account of the main service and reads
   # its secret, so both must exist first.

@@ -14,6 +14,12 @@ locals {
 
 # Cloud Run Instance
 
+# A new replace_key replaces the instance. An instance can get stuck so that
+# each update answers 500, and only a new instance works again.
+resource "terraform_data" "replace" {
+  input = var.replace_key
+}
+
 resource "google_cloud_run_v2_instance" "app" {
   provider = google-beta
 
@@ -113,6 +119,8 @@ resource "google_cloud_run_v2_instance" "app" {
 
   # CI owns the image (ADR 0005).
   lifecycle {
+    replace_triggered_by = [terraform_data.replace]
+
     ignore_changes = [
       client,
       client_version,

@@ -65,6 +65,12 @@ variable "memory" {
   default     = "512Mi"
 }
 
+variable "replace_key" {
+  description = "Change it to delete the instance and create it again, such as when no update of it works. The replace needs deletion_protection = false."
+  type        = string
+  default     = ""
+}
+
 variable "role_name" {
   description = "What the instance does, for example gateway. The instance name is <app_name>-<role_name>, and MODE=<role_name> selects the role in the image of the app."
   type        = string
