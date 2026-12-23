@@ -37,14 +37,16 @@ resource "supabase_project" "main" {
   region            = var.supabase_region
 }
 
-# Configure connection pooling
+# Turn the Data API (PostgREST) off: the apps reach Postgres only through the
+# pooler. An empty db_schema is what the dashboard's "Enable Data API" switch
+# writes when it is off.
 resource "supabase_settings" "main" {
   project_ref = supabase_project.main.id
 
   api = jsonencode({
-    db_pool_config = {
-      pool_mode = "transaction"
-    }
+    db_schema            = ""
+    db_extra_search_path = "public, extensions"
+    max_rows             = 1000
   })
 }
 
