@@ -28,6 +28,7 @@ resource "google_project_service" "apis" {
     "apikeys.googleapis.com",          # API Keys (the PageSpeed key)
     "artifactregistry.googleapis.com", # Artifact Registry
     "bigquery.googleapis.com",         # BigQuery (billing export)
+    "chromewebstore.googleapis.com",   # Chrome Web Store (Amasser publish)
     "cloudkms.googleapis.com",         # Cloud KMS (the SOPS key)
     "billingbudgets.googleapis.com",   # Billing Budgets API
     "cloudbilling.googleapis.com",     # Cloud Billing
