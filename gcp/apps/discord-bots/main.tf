@@ -103,8 +103,8 @@ module "gateway" {
   # a new one. A create works, so a deploy replaces the instance with the
   # image of the release.
   deletion_protection = false
-  image               = "us-west1-docker.pkg.dev/mklv-infrastructure/ghcr/dmikalova/discord-bots:0.18.5"
-  replace_key         = "0.18.5"
+  image               = "us-west1-docker.pkg.dev/mklv-infrastructure/ghcr/dmikalova/discord-bots:0.19.0"
+  replace_key         = "0.19.0"
 
   # The instance runs as the service account of the main service and reads
   # its secret, so both must exist first.
