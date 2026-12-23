@@ -59,6 +59,12 @@ variable "gcp_region" {
   type        = string
 }
 
+variable "image" {
+  description = "The image of a new instance. CI owns the image after the create (ADR 0005), so a change takes effect only with a new replace_key."
+  type        = string
+  default     = "us-docker.pkg.dev/cloudrun/container/hello"
+}
+
 variable "memory" {
   description = "Memory limit of the container, for example 256Mi or 512Mi"
   type        = string

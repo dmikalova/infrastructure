@@ -51,7 +51,7 @@ resource "google_cloud_run_v2_instance" "app" {
   }
 
   containers {
-    image = "us-docker.pkg.dev/cloudrun/container/hello"
+    image = var.image
 
     env {
       name  = "BUCKET_NAME"

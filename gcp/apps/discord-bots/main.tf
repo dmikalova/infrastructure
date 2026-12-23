@@ -99,9 +99,12 @@ module "gateway" {
   gcp_region            = local.gcp_region
   role_name             = "gateway"
 
-  # Off while tofu replaces the instance: every update of it answers 500.
+  # Cloud Run answers 500 to each container change of the instance, also of
+  # a new one. A create works, so a deploy replaces the instance with the
+  # image of the release.
   deletion_protection = false
-  replace_key         = "stuck-update-500"
+  image               = "us-west1-docker.pkg.dev/mklv-infrastructure/ghcr/dmikalova/discord-bots:0.18.5"
+  replace_key         = "0.18.5"
 
   # The instance runs as the service account of the main service and reads
   # its secret, so both must exist first.
