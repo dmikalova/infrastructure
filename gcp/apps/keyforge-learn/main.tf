@@ -11,8 +11,6 @@ locals {
   discord_secrets = provider::sops::file("${local.repo_root}/secrets/discord.sops.json").data
   # The bot password of Archon Arcana, for the save of an export.
   aa_secrets = provider::sops::file("${local.repo_root}/secrets/archon-arcana.sops.json").data
-  # The shared public bucket of the keyforge-cards stack.
-  public_bucket = "mklv-keyforge-cards-public"
 }
 
 # Database
@@ -101,9 +99,6 @@ module "cloud_run" {
     # The login service exports and deletes the rulings data of a person
     # (login ADR 0004). Only its service account may call those endpoints.
     ACCOUNT_DATA_CALLERS = "login-run@${local.project_id}.iam.gserviceaccount.com"
-    # Learn writes the published rulings to rulings/latest.json in this
-    # bucket for the other keyforge.cards sites (learn docs/rulings-feed.md).
-    RULINGS_FEED_BUCKET = local.public_bucket
   }
 
   secrets = {
@@ -121,22 +116,5 @@ module "cloud_run" {
     # saves an export with it (learn docs/archon-arcana.md).
     AA_BOT_USERNAME = local.aa_secrets.BOT_USERNAME
     AA_BOT_PASSWORD = local.aa_secrets.BOT_PASSWORD
-  }
-}
-
-# Rulings feed
-#
-# Learn may write only under rulings/ in the shared public bucket. objectUser
-# has the delete permission that an upload over an object needs.
-
-resource "google_storage_bucket_iam_member" "rulings_feed" {
-  bucket = local.public_bucket
-  member = "serviceAccount:${module.cloud_run.service_account_email}"
-  role   = "roles/storage.objectUser"
-
-  condition {
-    title       = "rulings-feed-only"
-    description = "Only the objects under rulings/"
-    expression  = "resource.name.startsWith(\"projects/_/buckets/${local.public_bucket}/objects/rulings/\")"
   }
 }
