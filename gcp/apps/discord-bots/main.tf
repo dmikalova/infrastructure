@@ -99,6 +99,9 @@ module "gateway" {
   gcp_region            = local.gcp_region
   role_name             = "gateway"
 
+  # Off while tofu replaces the instance: every update of it answers 500.
+  deletion_protection = false
+
   # The instance runs as the service account of the main service and reads
   # its secret, so both must exist first.
   depends_on = [module.cloud_run]
