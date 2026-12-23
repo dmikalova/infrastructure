@@ -12,10 +12,10 @@ locals {
 
 # Database
 #
-# The rulings moved to the keyforge_codex schema. The backup of the
-# keyforge_learn schema is a pg_dump of 2026-12-23. drop_cascade lets the
-# next change drop the schema with its tables. Remove the module then, and
-# remove the provider in the change after that.
+# The rulings moved to the keyforge_codex schema. This apply drops the
+# keyforge_learn schema with its tables and its role. The backup is a
+# pg_dump of 2026-12-23. The provider stays for the destroy: remove it in
+# the next change.
 
 module "supabase_config" {
   source = "${local.modules_dir}/supabase/config"
@@ -35,15 +35,6 @@ provider "postgresql" {
   scheme          = "postgres"
   superuser       = false
   username        = module.supabase_config.values.db_user
-}
-
-module "app_database" {
-  source = "${local.modules_dir}/supabase/app-database"
-
-  app_name             = local.app_name
-  drop_cascade         = true
-  supabase_project_ref = module.supabase_config.values.project_ref
-  supabase_region      = module.supabase_config.values.region
 }
 
 # Cloud Run
