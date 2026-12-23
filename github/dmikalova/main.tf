@@ -72,7 +72,7 @@ module "repositories" {
     }
     keyforge-amasser = {
       description = "Amasser browser extension: sync KeyForge decks from Master Vault to DoK and TCO"
-      topics      = ["keyforge-cards"]
+      topics      = ["keyforge-cards", "mklv-deploy"]
     }
     keyforge-bingo = {
       description = "weekly KeyForge bingo board at bingo.keyforge.cards"
