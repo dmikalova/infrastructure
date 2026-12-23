@@ -32,8 +32,9 @@ resource "random_password" "db_password" {
 
 # Create schema for this app
 resource "postgresql_schema" "app" {
-  name  = local.schema_name
-  owner = postgresql_role.app.name
+  drop_cascade = var.drop_cascade
+  name         = local.schema_name
+  owner        = postgresql_role.app.name
 }
 
 # Create role with login for this app

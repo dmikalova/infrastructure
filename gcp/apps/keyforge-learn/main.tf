@@ -1,19 +1,21 @@
 # keyforge-learn Cloud Run service
 #
-# The KeyForge learn-to-play guide, the rules glossary and the rulings at
-# learn.keyforge.cards. The guide and the glossary are embedded in the binary.
-# Postgres holds the rulings and their review: drafts, approvals and
-# revisions. Only signed-in users with a rulings role see the review.
+# The KeyForge learn-to-play guide at learn.keyforge.cards. The guide is
+# embedded in the binary. The rules glossary and the rulings moved to the
+# keyforge-codex stack.
 
 locals {
   app_name        = "keyforge-learn"
   domain          = "keyforge.cards"
   discord_secrets = provider::sops::file("${local.repo_root}/secrets/discord.sops.json").data
-  # The bot password of Archon Arcana, for the save of an export.
-  aa_secrets = provider::sops::file("${local.repo_root}/secrets/archon-arcana.sops.json").data
 }
 
 # Database
+#
+# The rulings moved to the keyforge_codex schema. The backup of the
+# keyforge_learn schema is a pg_dump of 2026-12-23. drop_cascade lets the
+# next change drop the schema with its tables. Remove the module then, and
+# remove the provider in the change after that.
 
 module "supabase_config" {
   source = "${local.modules_dir}/supabase/config"
@@ -39,46 +41,9 @@ module "app_database" {
   source = "${local.modules_dir}/supabase/app-database"
 
   app_name             = local.app_name
+  drop_cascade         = true
   supabase_project_ref = module.supabase_config.values.project_ref
   supabase_region      = module.supabase_config.values.region
-}
-
-# Bot secret
-#
-# The Discord bot sends this bearer secret to the learn bot API, which lists
-# the rulings that wait for review. No person chose it, so tofu makes it.
-# The discord-bots stack reads it from the keyforge-learn-bot secret.
-
-resource "random_password" "bot_secret" {
-  length  = 48
-  special = false
-}
-
-module "bot_secret" {
-  source = "${local.modules_dir}/gcp/secret-manager-project-secret"
-
-  project_id = local.project_id
-  secret_id  = "${local.app_name}-bot"
-  data = {
-    LEARN_BOT_SECRET = random_password.bot_secret.result
-    # The bearer secret of the login service API.
-    LOGIN_SERVICE_SECRET = module.login_service.json.login.LOGIN_SERVICE_SECRET
-  }
-}
-
-# Login service secret
-#
-# The login stack makes the bearer secret of the login service API. Learn
-# uses it to find the user of a Discord account that reacts to an
-# assessment post.
-
-module "login_service" {
-  source = "${local.modules_dir}/gcp/secret-manager-secret-data"
-
-  project_id = local.project_id
-  secrets = {
-    login = "login-service"
-  }
 }
 
 # Cloud Run
@@ -95,26 +60,8 @@ module "cloud_run" {
   gcp_project_id = local.project_id
   gcp_region     = local.gcp_region
 
-  env_vars = {
-    # The login service exports and deletes the rulings data of a person
-    # (login ADR 0004). Only its service account may call those endpoints.
-    ACCOUNT_DATA_CALLERS = "login-run@${local.project_id}.iam.gserviceaccount.com"
-  }
-
   secrets = {
-    # CI reads the session URL to apply db/schema.hcl. The app uses the
-    # transaction pooler.
-    DATABASE_URL_SESSION     = module.app_database.database_url_session
-    DATABASE_URL_TRANSACTION = module.app_database.database_url_transaction
     # Feedback from the site goes to the Discord feedback channel.
     DISCORD_WEBHOOK = local.discord_secrets.FEEDBACK_WEBHOOK_URL
-    # The bearer secret of the Discord bot for the learn bot API.
-    LEARN_BOT_SECRET = random_password.bot_secret.result
-    # The bearer secret of the login service API.
-    LOGIN_SERVICE_SECRET = module.login_service.json.login.LOGIN_SERVICE_SECRET
-    # The bot password of Archon Arcana. An admin or a timing chart editor
-    # saves an export with it (learn docs/archon-arcana.md).
-    AA_BOT_USERNAME = local.aa_secrets.BOT_USERNAME
-    AA_BOT_PASSWORD = local.aa_secrets.BOT_PASSWORD
   }
 }

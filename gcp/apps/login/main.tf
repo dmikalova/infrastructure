@@ -93,7 +93,7 @@ resource "random_password" "kek" {
 #
 # The other keyforge.cards services send this bearer secret to the login
 # service API, such as the lookup of the user of a Discord account. No person
-# chose it, so tofu makes it. The keyforge-learn stack reads it from the
+# chose it, so tofu makes it. The keyforge-codex stack reads it from the
 # login-service secret.
 
 resource "random_password" "service_secret" {

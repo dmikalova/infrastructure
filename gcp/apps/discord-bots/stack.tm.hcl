@@ -4,7 +4,7 @@ stack {
   id          = "gcp-apps-discord-bots"
   tags        = ["google", "google-beta", "sops"]
 
-  # The keyforge-learn stack makes the learn bot secret.
+  # The keyforge-codex stack makes the Codex bot secret.
   after = [
     "/gcp/apps/keyforge-codex",
     "/gcp/infra/baseline",
