@@ -12,10 +12,20 @@ locals {
 
 # Database
 #
-# The rulings moved to the keyforge_codex schema. This apply drops the
-# keyforge_learn schema with its tables and its role. The backup is a
-# pg_dump of 2026-12-23. The provider stays for the destroy: remove it in
-# the next change.
+# The rulings moved to the keyforge_codex schema, and the keyforge_learn
+# schema is dropped. The backup is a pg_dump of 2026-12-23.
+#
+# Tofu cannot drop keyforge-learn-role: its REASSIGN OWNED names the pooler
+# user, which is not a role. So tofu forgets the role, and an admin drops it
+# in SQL. The provider stays for this apply: remove it in the next change.
+
+removed {
+  from = module.app_database.postgresql_role.app
+
+  lifecycle {
+    destroy = false
+  }
+}
 
 module "supabase_config" {
   source = "${local.modules_dir}/supabase/config"
