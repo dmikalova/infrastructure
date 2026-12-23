@@ -82,6 +82,10 @@ module "repositories" {
       description = "KeyForge Chains puzzle at chains.keyforge.cards"
       topics      = ["keyforge-cards", "mklv-deploy"]
     }
+    keyforge-codex = {
+      description = "Codex: KeyForge rules glossary and rulings manager at codex.keyforge.cards"
+      topics      = ["keyforge-cards", "mklv-deploy"]
+    }
     keyforge-data = {
       description = "shared KeyForge card data, Master Vault crawler, and query engine"
       topics      = ["keyforge-cards", "mklv-deploy"]
@@ -95,7 +99,7 @@ module "repositories" {
       topics      = ["keyforge-cards", "mklv-deploy"]
     }
     keyforge-learn = {
-      description = "KeyForge learn-to-play guide and rules glossary at learn.keyforge.cards"
+      description = "KeyForge learn-to-play guide at learn.keyforge.cards"
       topics      = ["keyforge-cards", "mklv-deploy"]
     }
     keyforge-ui = {
