@@ -5,9 +5,9 @@
 # approvals and revisions. Only signed-in users with a Codex role see the
 # manager under /manage.
 #
-# The split from keyforge-learn: the service starts on its run.app URL only.
-# The cutover moves the codex.keyforge.cards mapping here from the learn
-# stack, and turns on the rulings feed after the data copy.
+# The split from keyforge-learn: the cutover moved the codex.keyforge.cards
+# mapping here from the learn stack. The rulings feed turns on after the
+# data copy (keyforge-codex docs/split.md).
 
 locals {
   app_name        = "keyforge-codex"
@@ -88,11 +88,16 @@ module "login_service" {
 }
 
 # Cloud Run
+#
+# The module maps codex.keyforge.cards and creates its CNAME in the
+# keyforge-cards managed zone.
 
 module "cloud_run" {
   source = "${local.modules_dir}/gcp/cloud-run-app"
 
   app_name       = local.app_name
+  subdomain      = "codex"
+  domain         = local.domain
   gcp_project_id = local.project_id
   gcp_region     = local.gcp_region
 

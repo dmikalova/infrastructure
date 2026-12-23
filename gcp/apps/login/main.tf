@@ -37,6 +37,7 @@ locals {
     "keyforge-bingo",
     "keyforge-cards",
     "keyforge-chains",
+    "keyforge-codex",
     "keyforge-decks",
     "keyforge-gallery",
     "keyforge-learn",
@@ -125,7 +126,7 @@ module "cloud_run" {
   env_vars = {
     # The sites that keep account data. The service exports and deletes
     # that data with the account (login ADR 0004).
-    ACCOUNT_DATA_SITES = "decks=https://decks.keyforge.cards,learn=https://learn.keyforge.cards"
+    ACCOUNT_DATA_SITES = "decks=https://decks.keyforge.cards,codex=https://codex.keyforge.cards"
     INBOX_SENDERS      = local.inbox_senders
   }
 

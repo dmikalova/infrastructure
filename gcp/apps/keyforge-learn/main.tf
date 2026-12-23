@@ -124,34 +124,6 @@ module "cloud_run" {
   }
 }
 
-# Codex
-#
-# codex.keyforge.cards is the rulings manager: the same service and the same
-# database as learn. The service sends the rulings pages there by the host.
-
-resource "google_cloud_run_domain_mapping" "codex" {
-  location = local.gcp_region
-  name     = "codex.${local.domain}"
-  project  = local.project_id
-
-  metadata {
-    namespace = local.project_id
-  }
-
-  spec {
-    route_name = module.cloud_run.service_name
-  }
-}
-
-resource "google_dns_record_set" "codex" {
-  managed_zone = replace(local.domain, ".", "-")
-  name         = "codex.${local.domain}."
-  project      = local.project_id
-  rrdatas      = ["ghs.googlehosted.com."]
-  ttl          = 300
-  type         = "CNAME"
-}
-
 # Rulings feed
 #
 # Learn may write only under rulings/ in the shared public bucket. objectUser

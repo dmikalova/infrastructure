@@ -6,7 +6,7 @@ stack {
 
   # The keyforge-learn stack makes the learn bot secret.
   after = [
-    "/gcp/apps/keyforge-learn",
+    "/gcp/apps/keyforge-codex",
     "/gcp/infra/baseline",
     "/gcp/infra/domains",
     "/gcp/infra/platform",
