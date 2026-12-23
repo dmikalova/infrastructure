@@ -134,3 +134,18 @@ resource "google_storage_bucket_iam_member" "writes_raw" {
   member = "serviceAccount:${module.cloud_run.service_account_email}"
   role   = "roles/storage.objectAdmin"
 }
+
+# The service copies the image of a new accolade to images/accolades/ of the
+# public bucket when a deck fetch brings it (keyforge-data ADR 0014). The
+# keyforge-cards stack owns that bucket. objectCreator, because a copy never
+# changes. The bucket is public, so the list of the copies needs no grant.
+resource "google_storage_bucket_iam_member" "copies_accolades" {
+  bucket = "mklv-keyforge-cards-public"
+  member = "serviceAccount:${module.cloud_run.service_account_email}"
+  role   = "roles/storage.objectCreator"
+
+  condition {
+    title      = "accolade-images"
+    expression = "resource.name.startsWith(\"projects/_/buckets/mklv-keyforge-cards-public/objects/images/accolades/\")"
+  }
+}
