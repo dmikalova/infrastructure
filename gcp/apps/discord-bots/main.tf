@@ -103,8 +103,9 @@ module "gateway" {
   # a new one. A create works, so a deploy replaces the instance with the
   # image of the release.
   deletion_protection = false
-  image               = "us-west1-docker.pkg.dev/mklv-infrastructure/ghcr/dmikalova/discord-bots:0.19.1"
-  replace_key         = "0.19.1"
+  # The digest of 0.19.1: the GHCR proxy kept a stale "not found" for the tag.
+  image       = "us-west1-docker.pkg.dev/mklv-infrastructure/ghcr/dmikalova/discord-bots@sha256:b4c890fac6fb4e6eb0d7a3cf0c67b080d9afe0f5312457e0fb21f49feb121416"
+  replace_key = "0.19.1"
 
   # The instance runs as the service account of the main service and reads
   # its secret, so both must exist first.
