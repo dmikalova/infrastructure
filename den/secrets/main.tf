@@ -5,11 +5,13 @@
 # the whole of what a compromised den can reach.
 
 locals {
+  airvpn_secrets  = provider::sops::file("${local.repo_root}/secrets/airvpn.sops.json").data
   den_secrets     = provider::sops::file("${local.repo_root}/secrets/den.sops.json").data
   discord_secrets = provider::sops::file("${local.repo_root}/secrets/discord.sops.json").data
   # Paseo owns these. den only carries them to the containers.
-  paseo_secrets = provider::sops::file("${local.repo_root}/secrets/paseo.sops.json").data
-  ssh_secrets   = provider::sops::file("${local.repo_root}/secrets/ssh.sops.json").data
+  paseo_secrets    = provider::sops::file("${local.repo_root}/secrets/paseo.sops.json").data
+  soulseek_secrets = provider::sops::file("${local.repo_root}/secrets/soulseek.sops.json").data
+  ssh_secrets      = provider::sops::file("${local.repo_root}/secrets/ssh.sops.json").data
 }
 
 # Created by the Backblaze stack, which owns the bucket and the key that
@@ -96,6 +98,16 @@ module "host_secret" {
     PASEO_WORK_CLAUDE_CODE_OAUTH_TOKEN = local.paseo_secrets.GS_CLAUDE_CODE_OAUTH_TOKEN
     PASEO_WORK_GH_TOKEN                = local.paseo_secrets.GS_GH_TOKEN
     PASEO_WORK_NOTION_TOKEN            = local.paseo_secrets.GS_NOTION_TOKEN
+    # The vpn pod. The forwarded ports of AirVPN are the only ones that gluetun
+    # lets in, one for each app. See den/docs/vpn.md.
+    AIRVPN_WIREGUARD_PRIVATE_KEY   = local.airvpn_secrets.WIREGUARD_PRIVATE_KEY
+    AIRVPN_WIREGUARD_PRESHARED_KEY = local.airvpn_secrets.WIREGUARD_PRESHARED_KEY
+    AIRVPN_WIREGUARD_ADDRESSES     = local.airvpn_secrets.WIREGUARD_ADDRESSES
+    AIRVPN_TORRENT_PORT            = local.airvpn_secrets.TORRENT_PORT
+    AIRVPN_SOULSEEK_PORT           = local.airvpn_secrets.SOULSEEK_PORT
+    AIRVPN_FORWARDED_PORTS         = "${local.airvpn_secrets.TORRENT_PORT},${local.airvpn_secrets.SOULSEEK_PORT}"
+    SOULSEEK_USERNAME              = local.soulseek_secrets.USERNAME
+    SOULSEEK_PASSWORD              = local.soulseek_secrets.PASSWORD
     # The id_dmikalova SSH key, base64 and passphrase-encrypted, and its
     # passphrase. It signs git commits as dmikalova. It is a den secret and
     # not an app secret, so that each app that signs as dmikalova gets it

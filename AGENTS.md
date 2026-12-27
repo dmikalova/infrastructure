@@ -172,6 +172,7 @@ Available SOPS files:
 
 | File                      | Contains                                |
 | ------------------------- | --------------------------------------- |
+| `airvpn.sops.json`        | AirVPN WireGuard keys and ports         |
 | `aws.sops.json`           | AWS account ID and bootstrap key        |
 | `den.sops.json`           | Secrets for den that have no provider   |
 | `discord.sops.json`       | Webhook URLs, the login Discord client  |
@@ -181,6 +182,7 @@ Available SOPS files:
 | `gpg.sops.json`           | GPG signing key                         |
 | `login.sops.json`         | Admin user IDs of the login service     |
 | `namecheap.sops.json`     | Namecheap API credentials               |
+| `soulseek.sops.json`      | Soulseek network account                |
 | `ssh.sops.json`           | id_dmikalova SSH key and passphrase     |
 | `supabase.sops.json`      | Supabase access token and org ID        |
 | `tailscale.sops.json`     | Tailscale API credentials               |
