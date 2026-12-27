@@ -80,12 +80,14 @@ module "host_secret" {
     # Machine target that then stops backing up and says nothing useful.
     SAMBA_PASSWORD = local.den_secrets.SAMBA_PASSWORD
     # The web logins of the apps on den.
-    BESZEL_USERNAME = local.den_secrets.BESZEL_USERNAME
-    BESZEL_PASSWORD = local.den_secrets.BESZEL_PASSWORD
-    FLOOD_USERNAME  = local.den_secrets.FLOOD_USERNAME
-    FLOOD_PASSWORD  = local.den_secrets.FLOOD_PASSWORD
-    SLSKD_USERNAME  = local.den_secrets.SLSKD_USERNAME
-    SLSKD_PASSWORD  = local.den_secrets.SLSKD_PASSWORD
+    BESZEL_USERNAME   = local.den_secrets.BESZEL_USERNAME
+    BESZEL_PASSWORD   = local.den_secrets.BESZEL_PASSWORD
+    FLOOD_USERNAME    = local.den_secrets.FLOOD_USERNAME
+    FLOOD_PASSWORD    = local.den_secrets.FLOOD_PASSWORD
+    JELLYFIN_USERNAME = local.den_secrets.JELLYFIN_USERNAME
+    JELLYFIN_PASSWORD = local.den_secrets.JELLYFIN_PASSWORD
+    SLSKD_USERNAME    = local.den_secrets.SLSKD_USERNAME
+    SLSKD_PASSWORD    = local.den_secrets.SLSKD_PASSWORD
     # The two Paseo instances. DM is the personal instance (paseo) and GS is
     # the work instance (paseo-work). den-user-env.service writes each set
     # into an env file for its quadlet. See den/docs/paseo.md.
