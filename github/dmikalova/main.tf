@@ -149,6 +149,10 @@ module "repositories" {
       conform     = false
       description = "manage recipes"
     }
+    rtorrent = {
+      description = "rTorrent image for den, built from upstream rakshasa/rtorrent"
+      topics      = ["mklv-deploy"]
+    }
     synths = {
       # Never conformed: notes, not a code project.
       conform     = false
