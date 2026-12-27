@@ -79,6 +79,11 @@ module "host_secret" {
     # Changing it silently breaks every connected client, including a Time
     # Machine target that then stops backing up and says nothing useful.
     SAMBA_PASSWORD = local.den_secrets.SAMBA_PASSWORD
+    # The web logins of the apps on den. The user names are in the quadlets in
+    # the den repo.
+    BESZEL_PASSWORD = local.den_secrets.BESZEL_PASSWORD
+    FLOOD_PASSWORD  = local.den_secrets.FLOOD_PASSWORD
+    SLSKD_PASSWORD  = local.den_secrets.SLSKD_PASSWORD
     # The two Paseo instances. DM is the personal instance (paseo) and GS is
     # the work instance (paseo-work). den-user-env.service writes each set
     # into an env file for its quadlet. See den/docs/paseo.md.
