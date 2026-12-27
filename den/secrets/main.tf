@@ -85,10 +85,13 @@ module "host_secret" {
     # - GH_TOKEN: a fine-grained PAT, scoped to the repos of that instance.
     # - NOTION_TOKEN: a Notion internal integration token, for the Notion MCP
     #   server. An empty value turns the server off for that instance.
+    # - ANTHROPIC_API_KEY: a Console API key that spends the monthly API credit.
+    #   Personal instance only. An empty value turns the credit provider off.
     PASEO_PASSWORD                     = local.paseo_secrets.DM_PASSWORD
     PASEO_CLAUDE_CODE_OAUTH_TOKEN      = local.paseo_secrets.DM_CLAUDE_CODE_OAUTH_TOKEN
     PASEO_GH_TOKEN                     = local.paseo_secrets.DM_GH_TOKEN
     PASEO_NOTION_TOKEN                 = local.paseo_secrets.DM_NOTION_TOKEN
+    PASEO_ANTHROPIC_API_KEY            = local.paseo_secrets.DM_ANTHROPIC_API_KEY
     PASEO_WORK_PASSWORD                = local.paseo_secrets.GS_PASSWORD
     PASEO_WORK_CLAUDE_CODE_OAUTH_TOKEN = local.paseo_secrets.GS_CLAUDE_CODE_OAUTH_TOKEN
     PASEO_WORK_GH_TOKEN                = local.paseo_secrets.GS_GH_TOKEN
