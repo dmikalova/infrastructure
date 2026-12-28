@@ -70,6 +70,8 @@ module "host_secret" {
     # den's alerts are maintenance alerts, so they share the maintenance
     # webhook rather than splitting into a channel nobody watches.
     DISCORD_WEBHOOK_URL = local.discord_secrets.MAINTENANCE_WEBHOOK_URL
+    # The user that a warning or an error mentions, because the channel is muted.
+    DISCORD_USER_ID = local.discord_secrets.USER_ID
     # Chosen rather than generated, and kept in SOPS beside the LUKS
     # passphrase. It is the only secret in the backup path that cannot be
     # reissued: lose it and the bucket is noise. The SOPS files need the

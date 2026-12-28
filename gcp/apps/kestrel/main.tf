@@ -113,6 +113,8 @@ module "cloud_run" {
     # An outage of a backup is maintenance, so it shares den's channel rather
     # than splitting into one nobody watches.
     DISCORD_WEBHOOK = local.discord_secrets.MAINTENANCE_WEBHOOK_URL
+    # The user that a red or amber alert mentions, because the channel is muted.
+    DISCORD_USER_ID = local.discord_secrets.USER_ID
     CHECKS = jsonencode([
       for name, check in local.checks : {
         name           = name
