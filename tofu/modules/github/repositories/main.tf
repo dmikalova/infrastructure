@@ -22,6 +22,7 @@ data "github_user" "owner" {
 resource "github_repository" "repos" {
   for_each = var.repositories
 
+  archived         = each.value.archived
   name             = each.key
   description      = each.value.description
   license_template = "apache-2.0"
