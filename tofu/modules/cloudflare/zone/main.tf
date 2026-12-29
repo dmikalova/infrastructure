@@ -1,8 +1,9 @@
 # Cloudflare Zone
 #
 # A free-plan zone with the settings every domain here shares: TLS mode Full,
-# DNSSEC, and Bot Fight Mode off. Bot Fight Mode shows a challenge page, and
-# no site here wants a visitor to see one.
+# DNSSEC, and no challenge page: Bot Fight Mode, AI bot blocking, Browser
+# Integrity Check and the security level are all off. No site here wants a
+# visitor to see a Cloudflare page.
 #
 # SSL mode Full encrypts the hop to the origin but does not check the
 # certificate. Cloud Run domain mappings renew their certificates by looking
@@ -32,7 +33,23 @@ resource "cloudflare_zone_setting" "ssl" {
 }
 
 resource "cloudflare_bot_management" "main" {
-  fight_mode = false
+  ai_bots_protection = "disabled"
+  fight_mode         = false
+  zone_id            = cloudflare_zone.main.id
+}
+
+# Browser Integrity Check and the security level answer some requests with a
+# Cloudflare error page or a challenge: a client with no user agent, or an IP
+# with a bad reputation. No site here wants either.
+resource "cloudflare_zone_setting" "browser_check" {
+  setting_id = "browser_check"
+  value      = "off"
+  zone_id    = cloudflare_zone.main.id
+}
+
+resource "cloudflare_zone_setting" "security_level" {
+  setting_id = "security_level"
+  value      = "essentially_off"
   zone_id    = cloudflare_zone.main.id
 }
 

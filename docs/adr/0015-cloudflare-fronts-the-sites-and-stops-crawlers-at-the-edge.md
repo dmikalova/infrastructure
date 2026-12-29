@@ -22,12 +22,16 @@ it.** Cloud DNS stops answering for a domain after its cutover.
   Full does not check the origin certificate.
 - **A name is proxied only when it needs the edge.** decks is first.
   The others stay DNS-only until decks has proved the setup.
-- **No challenge anywhere.** Bot Fight Mode is off, and no rule uses a
+- **No challenge anywhere.** Bot Fight Mode, AI bot blocking, Browser
+  Integrity Check and the security level are off, and no rule uses a
   managed challenge. Crawlers may read a site. Only a crawler that hits it
   over and over is stopped.
-- **The edge runs the origin's gate.** A custom rule repeats `gated()` of
-  keyforge-decks and answers with the gate page, a 403 that a browser with
-  JavaScript turns into a cookie and a reload. The origin keeps its check.
+- **The edge runs the origin's gate.** A free redirect rule repeats `gated()`
+  of keyforge-decks and sends the request to `/_gate`, with the request URL
+  after a `#`. The fragment never reaches a server, so a cache rule keeps one
+  copy of `/_gate` at each location and Cloud Run is not asked. The page sets
+  the cookie and returns to the URL. The origin keeps its own check. A custom
+  block response would be simpler, but it needs a paid plan.
 - **Workers are not used.** The free plan allows 100k requests a day, which
   is under an hour of this crawler.
 

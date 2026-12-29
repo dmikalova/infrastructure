@@ -94,17 +94,20 @@ module "zone" {
 # Bot rule for decks.keyforge.cards
 #
 # keyforge-decks answers a search page with a small page that sets the
-# kf_decks_js cookie and reloads, unless the request already has a cookie.
-# The page is gate.html of that repository, and the expression is `gated` in
-# its internal/server/gate.go. This rule runs the same check at the edge,
-# before Cloud Run. The crawler runs no scripts, so it stops at the page,
-# and costs no instance time.
+# kf_decks_js cookie and reloads, unless the request already has a cookie. Its
+# `gated` in internal/server/gate.go decides. A crawler with thousands of IPs
+# runs no scripts, so it stops at that page, but each 403 still woke Cloud Run.
 #
-# The origin keeps its own check, for a request that skips Cloudflare.
+# These rules run the same check at the edge. A request that `gated` would
+# stop gets a 302 to /_gate, with its own URL after the "#". The fragment
+# never reaches a server, so every request asks the edge for the same
+# /_gate, and a cache rule answers it. Cloud Run sees one request per
+# Cloudflare location and day. The /_gate page of keyforge-decks sets the
+# cookie and goes back to the URL in the fragment.
+#
+# A block with a custom response would be simpler, but the free plan does not
+# have it. The origin keeps its check, for a request that skips Cloudflare.
 # Link preview bots pass, so a shared search keeps its preview.
-#
-# The rule uses a block action with a custom response, not a challenge: a
-# visitor with JavaScript sees nothing but a reload.
 
 locals {
   preview_agents = [
@@ -114,10 +117,11 @@ locals {
 
   # http.request.uri.query holds the raw query, so "q=" also matches "sq=" and
   # a "?x=1&q=" with an empty value. Those get the page once, which is harmless.
+  # The path test is `queryPage` of gate.go: the parts of a deck page are not pages.
   decks_gate_expression = join(" and ", [
     "http.host eq \"decks.${local.domain}\"",
     "http.request.method in {\"GET\" \"HEAD\"}",
-    "(http.request.uri.path eq \"/\" or (starts_with(http.request.uri.path, \"/d/\") and not ends_with(http.request.uri.path, \"/status\")))",
+    "(http.request.uri.path eq \"/\" or (starts_with(http.request.uri.path, \"/d/\") and not ends_with(http.request.uri.path, \"/status\") and not http.request.uri.path contains \"/card/\" and not http.request.uri.path contains \"/decklist.\"))",
     "(http.request.uri.query contains \"q=\" or http.request.uri.query contains \"sort=\")",
     "not http.cookie contains \"kf_decks_js=\"",
     "not http.cookie contains \"kf_session=\"",
@@ -125,23 +129,46 @@ locals {
   ])
 }
 
-resource "cloudflare_ruleset" "decks_gate" {
+resource "cloudflare_ruleset" "decks_gate_redirect" {
   kind    = "zone"
-  name    = "decks gate"
-  phase   = "http_request_firewall_custom"
+  name    = "decks gate redirect"
+  phase   = "http_request_dynamic_redirect"
   zone_id = module.zone.zone_id
 
   rules = [{
-    action = "block"
+    action = "redirect"
     action_parameters = {
-      response = {
-        content      = file("${path.module}/gate.html")
-        content_type = "text/html; charset=utf-8"
-        status_code  = 403
+      from_value = {
+        preserve_query_string = false
+        status_code           = 302
+        target_url = {
+          expression = "concat(\"https://decks.${local.domain}/_gate#\", http.request.uri)"
+        }
       }
     }
-    description = "A search page without the script cookie gets the gate page (decks gate.go)"
+    description = "A search page without the script cookie goes to the gate page (decks gate.go)"
     enabled     = true
     expression  = local.decks_gate_expression
+  }]
+}
+
+resource "cloudflare_ruleset" "decks_gate_cache" {
+  kind    = "zone"
+  name    = "decks gate cache"
+  phase   = "http_request_cache_settings"
+  zone_id = module.zone.zone_id
+
+  rules = [{
+    action = "set_cache_settings"
+    action_parameters = {
+      cache = true
+      edge_ttl = {
+        default = 86400
+        mode    = "override_origin"
+      }
+    }
+    description = "The gate page is the same for everybody, so the edge keeps it"
+    enabled     = true
+    expression  = "http.host eq \"decks.${local.domain}\" and http.request.uri.path eq \"/_gate\""
   }]
 }
