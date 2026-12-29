@@ -3,8 +3,7 @@
 # App-specific configuration using the cloud-run-app module.
 
 locals {
-  app_name         = "tasks"
-  supabase_secrets = provider::sops::file("${local.repo_root}/secrets/supabase.sops.json").data
+  app_name = "tasks"
 }
 
 # Database
@@ -38,6 +37,43 @@ module "app_database" {
   supabase_region      = module.supabase_config.values.region
 }
 
+# API tokens
+#
+# The agent token reads and changes the projects that agents can see. The owner
+# token also reaches the personal projects (tasks ADR 0002). No person chose
+# them, so tofu makes them. den gives the agent token to the Paseo containers.
+# Only the user holds the owner token: read it from the tasks-owner secret.
+
+resource "random_password" "agent_token" {
+  length  = 48
+  special = false
+}
+
+resource "random_password" "owner_token" {
+  length  = 48
+  special = false
+}
+
+module "agent_secret" {
+  source = "${local.modules_dir}/gcp/secret-manager-project-secret"
+
+  project_id = local.project_id
+  secret_id  = "${local.app_name}-agent"
+  data = {
+    TASKS_AGENT_TOKEN = random_password.agent_token.result
+  }
+}
+
+module "owner_secret" {
+  source = "${local.modules_dir}/gcp/secret-manager-project-secret"
+
+  project_id = local.project_id
+  secret_id  = "${local.app_name}-owner"
+  data = {
+    TASKS_OWNER_TOKEN = random_password.owner_token.result
+  }
+}
+
 # Cloud Run
 
 module "cloud_run" {
@@ -49,10 +85,11 @@ module "cloud_run" {
   gcp_region     = local.gcp_region
 
   secrets = {
+    # CI reads the session URL to apply db/schema.hcl. The app uses the
+    # transaction pooler.
     DATABASE_URL_SESSION     = module.app_database.database_url_session
     DATABASE_URL_TRANSACTION = module.app_database.database_url_transaction
-    SUPABASE_JWT_KEY         = local.supabase_secrets.SUPABASE_MKLV_JWT_KEY
-    SUPABASE_PUBLISHABLE_KEY = local.supabase_secrets.SUPABASE_PUBLISHABLE_KEY
-    SUPABASE_URL             = module.supabase_config.values.url
+    TASKS_AGENT_TOKEN        = random_password.agent_token.result
+    TASKS_OWNER_TOKEN        = random_password.owner_token.result
   }
 }
