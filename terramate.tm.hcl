@@ -122,6 +122,7 @@ globals {
   provider_versions = {
     aws         = "~> 6.0"
     b2          = "~> 0.14"
+    cloudflare  = "~> 5.0"
     github      = "~> 6.0"
     google      = "~> 8.0"
     google-beta = "~> 8.0"
