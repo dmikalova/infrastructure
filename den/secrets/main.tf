@@ -48,6 +48,17 @@ module "keyforge_data_db" {
   }
 }
 
+# Created by the tasks stack, which mints the token. Agents on den read and
+# change the tracker with it. It does not reach the personal projects.
+module "tasks_agent" {
+  source = "${local.modules_dir}/gcp/secret-manager-secret-data"
+
+  project_id = local.project_id
+  secrets = {
+    tasks = "tasks-agent"
+  }
+}
+
 # Samba keeps its own password database, so the login account's password does
 # not reach it. Chosen rather than generated: a Mac asks for it at the Finder
 # connect prompt, and a passphrase someone can read off a phone beats one that
@@ -109,6 +120,8 @@ module "host_secret" {
     PASEO_WORK_CLAUDE_CODE_OAUTH_TOKEN = local.paseo_secrets.GS_CLAUDE_CODE_OAUTH_TOKEN
     PASEO_WORK_GH_TOKEN                = local.paseo_secrets.GS_GH_TOKEN
     PASEO_WORK_NOTION_TOKEN            = local.paseo_secrets.GS_NOTION_TOKEN
+    # The tracker token of the agents, for the personal instance only.
+    PASEO_TASKS_TOKEN = module.tasks_agent.json.tasks.TASKS_AGENT_TOKEN
     # The vpn pod. The forwarded ports of AirVPN are the only ones that gluetun
     # lets in, one for each app. See den/docs/vpn.md.
     AIRVPN_WIREGUARD_PRIVATE_KEY   = local.airvpn_secrets.WIREGUARD_PRIVATE_KEY
