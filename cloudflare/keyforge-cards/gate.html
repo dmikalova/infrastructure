@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light dark" />
+    <title>KF Cards Decks</title>
+  </head>
+  <body>
+    <p id="msg"></p>
+    <noscript><p>Turn on JavaScript to search the decks.</p></noscript>
+    <script>
+      document.cookie = "kf_decks_js=1; path=/; max-age=31536000; samesite=lax";
+      if (/(^|; )kf_decks_js=1/.test(document.cookie)) location.reload();
+      else document.getElementById("msg").textContent = "Turn on cookies to search the decks.";
+    </script>
+  </body>
+</html>
