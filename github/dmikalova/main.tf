@@ -29,10 +29,8 @@ module "repositories" {
       topics      = ["mklv-deploy", "mklv-tailscale"]
     }
     diatom = {
-      # Paseo threads replace it.
-      archived    = true
-      conform     = false
       description = "priority-queued agent loop harness"
+      topics      = ["mklv-deploy"]
     }
     discord-bots = {
       description = "Discord bots of keyforge.cards: card lookup and rulings review"

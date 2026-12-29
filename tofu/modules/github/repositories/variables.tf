@@ -6,8 +6,6 @@ variable "owner" {
 variable "repositories" {
   description = "Map of repository names to their configuration"
   type = map(object({
-    # Read-only on GitHub. Remove the topics and set conform = false first.
-    archived = optional(bool, false)
     # Opt the repository into the weekly conformance bot (mklv-conform topic).
     conform     = optional(bool, true)
     description = optional(string, "")
