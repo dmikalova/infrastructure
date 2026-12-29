@@ -105,6 +105,10 @@ module "cloud_run" {
   bucket_soft_delete = false
 
   env_vars = {
+    # The service writes the decks of its deck_delta rows as segment objects
+    # here, and not in the rows. A reader then takes the decks from the
+    # bucket, and Supabase bills no egress for them (keyforge-data ADR 0009).
+    KFDATA_DELTA_URL = "gs://mklv-keyforge-data/decks/delta"
     KFDATA_RUN_CALLERS = join(",", [
       "${local.app_name}-scheduler@${local.project_id}.iam.gserviceaccount.com",
       "keyforge-decks-run@${local.project_id}.iam.gserviceaccount.com",
