@@ -29,8 +29,10 @@ module "repositories" {
       topics      = ["mklv-deploy", "mklv-tailscale"]
     }
     diatom = {
+      # Paseo threads replace it.
+      archived    = true
+      conform     = false
       description = "priority-queued agent loop harness"
-      topics      = ["mklv-deploy"]
     }
     discord-bots = {
       description = "Discord bots of keyforge.cards: card lookup and rulings review"
@@ -137,7 +139,7 @@ module "repositories" {
       topics      = ["mklv-deploy", "mklv-tech"]
     }
     paseo = {
-      description = "Paseo image, workflow plugin, agent profiles and shared skills for den"
+      description = "Paseo image, threads plugin, agent profiles and shared skills for den"
       topics      = ["mklv-deploy"]
     }
     project-standards = {
@@ -159,7 +161,7 @@ module "repositories" {
       description = "personal notes and resources on eurorack synths"
     }
     tasks = {
-      description = "manage tasks"
+      description = "tracker of projects and work items for the user and the agents, at tasks.mklv.tech"
       topics      = ["mklv-deploy", "mklv-tech"]
     }
     userscripts = {

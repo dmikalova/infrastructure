@@ -10,6 +10,11 @@ terraform {
   }
 }
 
+locals {
+  # GitHub refuses a change to the settings of an archived repository.
+  live_repositories = { for name, repo in var.repositories : name => repo if !repo.archived }
+}
+
 data "github_user" "owner" {
   username = var.owner
 }
@@ -42,7 +47,7 @@ resource "github_repository" "repos" {
 
 # Keep the alerts. Renovate reads them and opens the security PRs.
 resource "github_repository_vulnerability_alerts" "repos" {
-  for_each = var.repositories
+  for_each = local.live_repositories
 
   repository = github_repository.repos[each.key].name
   enabled    = true
@@ -50,14 +55,14 @@ resource "github_repository_vulnerability_alerts" "repos" {
 
 # Renovate owns all dependency PRs, so Dependabot opens none.
 resource "github_repository_dependabot_security_updates" "repos" {
-  for_each = var.repositories
+  for_each = local.live_repositories
 
   repository = github_repository.repos[each.key].name
   enabled    = false
 }
 
 resource "github_repository_ruleset" "main" {
-  for_each = var.repositories
+  for_each = local.live_repositories
 
   enforcement = "active"
   name        = "main"
