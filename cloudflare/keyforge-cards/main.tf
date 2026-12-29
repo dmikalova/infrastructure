@@ -163,11 +163,10 @@ resource "cloudflare_ruleset" "decks_gate_cache" {
     action_parameters = {
       cache = true
       edge_ttl = {
-        default = 86400
-        mode    = "override_origin"
+        mode = "respect_origin"
       }
     }
-    description = "The gate page is the same for everybody, so the edge keeps it"
+    description = "The gate page is the same for everybody, so the edge keeps it, as the origin allows (s-maxage of /_gate)"
     enabled     = true
     expression  = "http.host eq \"decks.${local.domain}\" and http.request.uri.path eq \"/_gate\""
   }]
