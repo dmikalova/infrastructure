@@ -122,6 +122,9 @@ module "host_secret" {
     PASEO_WORK_NOTION_TOKEN            = local.paseo_secrets.GS_NOTION_TOKEN
     # The tracker token of the agents, for the personal instance only.
     PASEO_TASKS_TOKEN = module.tasks_agent.json.tasks.TASKS_AGENT_TOKEN
+    # The read-only Google key of the agents, as one line of JSON, for the
+    # personal instance only.
+    PASEO_GCP_KEY = jsonencode(jsondecode(base64decode(google_service_account_key.paseo_reader.private_key)))
     # The vpn pod. The forwarded ports of AirVPN are the only ones that gluetun
     # lets in, one for each app. See den/docs/vpn.md.
     AIRVPN_WIREGUARD_PRIVATE_KEY   = local.airvpn_secrets.WIREGUARD_PRIVATE_KEY
@@ -288,4 +291,50 @@ resource "google_service_account_iam_member" "keyforge_data_acts_as_decks" {
   member             = "serviceAccount:${google_service_account.keyforge_data.email}"
   role               = "roles/iam.serviceAccountUser"
   service_account_id = "projects/${local.project_id}/serviceAccounts/keyforge-decks-run@${local.project_id}.iam.gserviceaccount.com"
+}
+
+# The agents of the personal Paseo instance read logs, metrics, services, DNS
+# records and costs. Do not grant roles/viewer: a bucket can give its data to
+# project viewers, and the tofu state holds secrets.
+resource "google_service_account" "paseo_reader" {
+  account_id   = "paseo-reader"
+  description  = "The Paseo agents on den read logs, metrics, services, DNS and costs"
+  display_name = "Paseo reader on den"
+  project      = local.project_id
+}
+
+resource "google_project_iam_member" "paseo_reader" {
+  for_each = toset([
+    "roles/bigquery.jobUser",
+    "roles/dns.reader",
+    "roles/logging.viewer",
+    "roles/monitoring.viewer",
+    "roles/run.viewer",
+  ])
+
+  member  = "serviceAccount:${google_service_account.paseo_reader.email}"
+  project = local.project_id
+  role    = each.key
+}
+
+# The dataset belongs to the baseline stack.
+resource "google_bigquery_dataset_iam_member" "paseo_reader_reads_billing" {
+  dataset_id = "billing_export"
+  member     = "serviceAccount:${google_service_account.paseo_reader.email}"
+  project    = local.project_id
+  role       = "roles/bigquery.dataViewer"
+}
+
+# Scoped to this one account, for the reason on tofu_mints_den_host_key.
+resource "google_service_account_iam_member" "tofu_mints_paseo_reader_key" {
+  member             = "serviceAccount:${local.service_account_id}"
+  role               = "roles/iam.serviceAccountKeyAdmin"
+  service_account_id = google_service_account.paseo_reader.name
+}
+
+# Rotate with -replace. den gets the new key at its next secrets fetch.
+resource "google_service_account_key" "paseo_reader" {
+  service_account_id = google_service_account.paseo_reader.name
+
+  depends_on = [google_service_account_iam_member.tofu_mints_paseo_reader_key]
 }
