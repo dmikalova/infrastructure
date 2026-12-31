@@ -12,6 +12,8 @@ locals {
   paseo_secrets    = provider::sops::file("${local.repo_root}/secrets/paseo.sops.json").data
   soulseek_secrets = provider::sops::file("${local.repo_root}/secrets/soulseek.sops.json").data
   ssh_secrets      = provider::sops::file("${local.repo_root}/secrets/ssh.sops.json").data
+
+  paseo_data_buckets = toset(["mklv-keyforge-cards", "mklv-keyforge-data"])
 }
 
 # Created by the Backblaze stack, which owns the bucket and the key that
@@ -294,11 +296,11 @@ resource "google_service_account_iam_member" "keyforge_data_acts_as_decks" {
 }
 
 # The agents of the personal Paseo instance read logs, metrics, services, DNS
-# records and costs. Do not grant roles/viewer: a bucket can give its data to
-# project viewers, and the tofu state holds secrets.
+# records, costs and the KeyForge data. Do not grant roles/viewer: a bucket can
+# give its data to project viewers, and the tofu state holds secrets.
 resource "google_service_account" "paseo_reader" {
   account_id   = "paseo-reader"
-  description  = "The Paseo agents on den read logs, metrics, services, DNS and costs"
+  description  = "The Paseo agents on den read logs, metrics, services, DNS, costs and KeyForge data"
   display_name = "Paseo reader on den"
   project      = local.project_id
 }
@@ -323,6 +325,58 @@ resource "google_bigquery_dataset_iam_member" "paseo_reader_reads_billing" {
   member     = "serviceAccount:${google_service_account.paseo_reader.email}"
   project    = local.project_id
   role       = "roles/bigquery.dataViewer"
+}
+
+# The KeyForge buckets are the shared data of den, the services and the agents.
+# The keyforge-cards and keyforge-data stacks own them.
+resource "google_storage_bucket_iam_member" "paseo_reader_reads_data" {
+  for_each = local.paseo_data_buckets
+
+  bucket = each.key
+  member = "serviceAccount:${google_service_account.paseo_reader.email}"
+  role   = "roles/storage.objectViewer"
+}
+
+# The agents write data only while the owner permits it. This account has no
+# key, and no resource here lets paseo-reader act as it. The owner opens it for
+# a limited time with `paseo-write` (dotfiles), which adds a binding that
+# expires. Do not add that binding here: it would make the access permanent.
+# See ADR 0008.
+resource "google_service_account" "paseo_writer" {
+  account_id   = "paseo-writer"
+  description  = "The Paseo agents on den write KeyForge data as this account while the owner permits it"
+  display_name = "Paseo writer on den"
+  project      = local.project_id
+}
+
+# A list request names the bucket and not an object, so the condition below
+# would refuse it.
+resource "google_storage_bucket_iam_member" "paseo_writer_reads_data" {
+  for_each = local.paseo_data_buckets
+
+  bucket = each.key
+  member = "serviceAccount:${google_service_account.paseo_writer.email}"
+  role   = "roles/storage.objectViewer"
+}
+
+# The condition keeps the scans, the originals and the publish state out of
+# reach. Soft delete keeps an object of this bucket for 7 days after a delete.
+resource "google_storage_bucket_iam_member" "paseo_writer_writes_raw" {
+  bucket = "mklv-keyforge-cards"
+  member = "serviceAccount:${google_service_account.paseo_writer.email}"
+  role   = "roles/storage.objectUser"
+
+  condition {
+    title      = "raw-paths"
+    expression = "resource.name.startsWith(\"projects/_/buckets/mklv-keyforge-cards/objects/raw/\")"
+  }
+}
+
+# This bucket has no soft delete, because a build can make its data again.
+resource "google_storage_bucket_iam_member" "paseo_writer_writes_derived" {
+  bucket = "mklv-keyforge-data"
+  member = "serviceAccount:${google_service_account.paseo_writer.email}"
+  role   = "roles/storage.objectUser"
 }
 
 # Scoped to this one account, for the reason on tofu_mints_den_host_key.

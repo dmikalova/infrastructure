@@ -64,6 +64,30 @@ key can be copied before anyone notices. The mitigations are that it is useless
 off the machine, that it reads a short list rather than a project, and that
 deleting it in GCP revokes it everywhere at once.
 
+## Amendment: agents read by default and write for a limited time
+
+The Paseo agents on `den` work on data that is in Cloud Storage. They read it
+all the time. They write it seldom, and an agent can make a mistake.
+
+**An agent has a read account, and a separate write account that it can use
+only while the owner permits it.**
+
+- **`paseo-reader` holds the key and only reads.** Each bucket is a separate
+  grant.
+- **`paseo-writer` has no key.** Its grants say what a write can reach.
+- **The owner lets `paseo-reader` act as `paseo-writer` for a limited time.**
+  The binding has a time condition, so it expires without an action. The
+  binding is not in this repository, because a binding here is permanent.
+- **The agent must name the write account in each command.** A read command
+  thus cannot write by accident, and the audit log shows which account wrote.
+
+Privileged Access Manager does the same with an approval page. It uses a
+service agent of an organization, and this project has no organization.
+
+This limit prevents accidents. It is not a wall. An agent that can push to
+`main` of this repository can change each grant, because CI applies the push
+(ADR 0003).
+
 ## Consequences
 
 Access is granted by changing a binding, and revoked by changing it back. For
