@@ -82,6 +82,10 @@ module "cloud_run" {
   gcp_region     = local.gcp_region
   memory         = "2Gi"
 
+  # Cloud Run holds the request that starts a second instance until that
+  # instance loads the index (12 to 19 s). One instance answers sooner.
+  max_instance_count = 1
+
   env_vars = {
     # The login service exports and deletes the deck data of a person
     # (login ADR 0004). Only its service account may call those endpoints.
