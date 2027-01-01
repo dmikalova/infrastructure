@@ -1,17 +1,20 @@
 # login Cloud Run service
 #
-# The accounts of keyforge.cards: sign-in with Google, Discord or an email
-# link at login.keyforge.cards, and the admin hub at admin.keyforge.cards.
-# Both hosts are the same service. The service keeps its users and sessions
-# in the login schema of the mklv database.
+# The accounts of keyforge.cards and mklv.tech: sign-in with Google, Discord
+# or an email link at login.keyforge.cards and login.mklv.tech, and the admin
+# hub at admin.keyforge.cards. All hosts are the same service. The service
+# keeps its users and sessions in the login schema of the mklv database.
 
 locals {
   app_name = "login"
   domain   = "keyforge.cards"
 
-  # Both hosts map to the one service. login.mklv.tech is gone: the tasks
-  # app that used it lost its login on purpose.
+  # The hosts on keyforge.cards. login.mklv.tech is below.
   hosts = toset(["login", "admin"])
+
+  # The login host of the second domain (login ADR 0008).
+  mklv_domain = "mklv.tech"
+  mklv_host   = "login.${local.mklv_domain}"
 
   aws_secrets     = provider::sops::file("${local.repo_root}/secrets/aws.sops.json").data
   discord_secrets = provider::sops::file("${local.repo_root}/secrets/discord.sops.json").data
@@ -114,7 +117,7 @@ module "service_secret" {
 # Cloud Run
 #
 # The custom domains are below, not in the module, because the service has
-# two hosts.
+# more than one host.
 
 module "cloud_run" {
   source = "${local.modules_dir}/gcp/cloud-run-app"
@@ -128,6 +131,10 @@ module "cloud_run" {
     # that data with the account (login ADR 0004).
     ACCOUNT_DATA_SITES = "decks=https://decks.keyforge.cards,codex=https://codex.keyforge.cards"
     INBOX_SENDERS      = local.inbox_senders
+
+    # Turns on the second domain. The Google and Discord clients need the
+    # redirect URIs of this host first (login docs/setup.md).
+    MKLV_BASE_URL = "https://${local.mklv_host}"
   }
 
   secrets = {
@@ -192,6 +199,32 @@ resource "google_dns_record_set" "host" {
 
   managed_zone = replace(local.domain, ".", "-")
   name         = "${each.value}.${local.domain}."
+  project      = local.project_id
+  rrdatas      = ["ghs.googlehosted.com."]
+  ttl          = 300
+  type         = "CNAME"
+}
+
+# The second domain has its own resources, so the addresses of the
+# keyforge.cards hosts stay as they are.
+
+resource "google_cloud_run_domain_mapping" "mklv" {
+  location = local.gcp_region
+  name     = local.mklv_host
+  project  = local.project_id
+
+  metadata {
+    namespace = local.project_id
+  }
+
+  spec {
+    route_name = module.cloud_run.service_name
+  }
+}
+
+resource "google_dns_record_set" "mklv" {
+  managed_zone = replace(local.mklv_domain, ".", "-")
+  name         = "${local.mklv_host}."
   project      = local.project_id
   rrdatas      = ["ghs.googlehosted.com."]
   ttl          = 300
