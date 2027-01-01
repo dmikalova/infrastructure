@@ -1,6 +1,6 @@
-# The support inbox: email to support@keyforge.cards goes to Discord.
+# The support inbox: email to support@keyforge.cards and support@mklv.tech.
 #
-# SES receives the email for keyforge.cards. A receipt rule saves the full
+# SES receives the email for both domains. A receipt rule saves the full
 # email to a private bucket and publishes it to an SNS topic. SNS posts the
 # message to the login service at admin.keyforge.cards/hooks/sns. The service
 # checks the AWS signature and sends a short embed to Discord. No Lambda.
@@ -170,12 +170,12 @@ resource "aws_ses_active_receipt_rule_set" "inbox" {
   rule_set_name = aws_ses_receipt_rule_set.inbox.rule_set_name
 }
 
-# SES refuses email to other addresses of the domain: no rule matches them.
+# SES refuses email to other addresses of the domains: no rule matches them.
 # The scan adds the spam, virus and DMARC verdicts that the service reads.
 resource "aws_ses_receipt_rule" "support" {
   enabled       = true
   name          = "support"
-  recipients    = [local.inbox_address]
+  recipients    = [local.inbox_address, local.mklv_inbox_address]
   rule_set_name = aws_ses_receipt_rule_set.inbox.rule_set_name
   scan_enabled  = true
   tls_policy    = "Optional"
@@ -196,6 +196,7 @@ resource "aws_ses_receipt_rule" "support" {
     aws_s3_bucket_policy.inbox,
     aws_sns_topic_policy.inbox,
     aws_sesv2_email_identity.inbox,
+    aws_sesv2_email_identity.mklv_inbox,
   ]
 }
 
