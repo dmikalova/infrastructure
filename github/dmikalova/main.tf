@@ -52,8 +52,9 @@ module "repositories" {
       conform = false
     }
     email-unsubscribe = {
+      # Off: the site is down, and the code moves to userscripts.
+      conform     = false
       description = "Gmail inbox cleanup automation"
-      topics      = ["mklv-deploy", "mklv-tech"]
     }
     factorio-mods = {
       # Off: not on the standards.

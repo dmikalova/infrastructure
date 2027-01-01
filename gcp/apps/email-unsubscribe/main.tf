@@ -43,7 +43,9 @@ provider "postgresql" {
 module "app_database" {
   source = "${local.modules_dir}/supabase/app-database"
 
-  app_name             = local.app_name
+  app_name = local.app_name
+  # The stack is about to go. Destroy drops the tables too.
+  drop_cascade         = true
   supabase_project_ref = module.supabase_config.values.project_ref
   supabase_region      = module.supabase_config.values.region
 }
@@ -76,10 +78,11 @@ resource "google_project_service" "gmail" {
 module "cloud_run" {
   source = "${local.modules_dir}/gcp/cloud-run-app"
 
-  app_name       = local.app_name
-  domain         = "mklv.tech"
-  gcp_project_id = local.project_id
-  gcp_region     = local.gcp_region
+  app_name            = local.app_name
+  deletion_protection = false
+  domain              = "mklv.tech"
+  gcp_project_id      = local.project_id
+  gcp_region          = local.gcp_region
 
   # GCS storage for Playwright traces
   bucket_lifecycle_rules = [
