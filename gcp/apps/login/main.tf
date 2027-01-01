@@ -1,20 +1,23 @@
 # login Cloud Run service
 #
 # The accounts of keyforge.cards and mklv.tech: sign-in with Google, Discord
-# or an email link at login.keyforge.cards and login.mklv.tech, and the admin
-# hub at admin.keyforge.cards. All hosts are the same service. The service
-# keeps its users and sessions in the login schema of the mklv database.
+# or an email link at login.keyforge.cards and login.mklv.tech, and an admin
+# hub for each domain at admin.keyforge.cards and admin.mklv.tech. All hosts
+# are the same service. The service keeps its users and sessions in the login
+# schema of the mklv database.
 
 locals {
   app_name = "login"
   domain   = "keyforge.cards"
 
-  # The hosts on keyforge.cards. login.mklv.tech is below.
+  # The hosts on keyforge.cards. The hosts on mklv.tech are below.
   hosts = toset(["login", "admin"])
 
-  # The login host of the second domain (login ADR 0008).
-  mklv_domain = "mklv.tech"
-  mklv_host   = "login.${local.mklv_domain}"
+  # The login host and the admin hub of the second domain (login ADR 0008).
+  mklv_domain     = "mklv.tech"
+  mklv_hosts      = toset(["login", "admin"])
+  mklv_host       = "login.${local.mklv_domain}"
+  mklv_admin_host = "admin.${local.mklv_domain}"
 
   aws_secrets     = provider::sops::file("${local.repo_root}/secrets/aws.sops.json").data
   discord_secrets = provider::sops::file("${local.repo_root}/secrets/discord.sops.json").data
@@ -136,6 +139,10 @@ module "cloud_run" {
     # redirect URIs of this host first (login docs/setup.md).
     MKLV_BASE_URL = "https://${local.mklv_host}"
 
+    # Turns on the admin hub of the second domain. A login version without
+    # the hub ignores it.
+    MKLV_ADMIN_HOST = local.mklv_admin_host
+
     # Turns on the email sign-in of the second domain. aws/apps/login makes
     # the sender.
     MKLV_MAIL_FROM = "mklv.tech <login@mail.mklv.tech>"
@@ -212,9 +219,21 @@ resource "google_dns_record_set" "host" {
 # The second domain has its own resources, so the addresses of the
 # keyforge.cards hosts stay as they are.
 
+moved {
+  from = google_cloud_run_domain_mapping.mklv
+  to   = google_cloud_run_domain_mapping.mklv["login"]
+}
+
+moved {
+  from = google_dns_record_set.mklv
+  to   = google_dns_record_set.mklv["login"]
+}
+
 resource "google_cloud_run_domain_mapping" "mklv" {
+  for_each = local.mklv_hosts
+
   location = local.gcp_region
-  name     = local.mklv_host
+  name     = "${each.value}.${local.mklv_domain}"
   project  = local.project_id
 
   metadata {
@@ -227,8 +246,10 @@ resource "google_cloud_run_domain_mapping" "mklv" {
 }
 
 resource "google_dns_record_set" "mklv" {
+  for_each = local.mklv_hosts
+
   managed_zone = replace(local.mklv_domain, ".", "-")
-  name         = "${local.mklv_host}."
+  name         = "${each.value}.${local.mklv_domain}."
   project      = local.project_id
   rrdatas      = ["ghs.googlehosted.com."]
   ttl          = 300

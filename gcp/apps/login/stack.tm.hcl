@@ -1,6 +1,6 @@
 stack {
   name        = "login Cloud Run"
-  description = "Cloud Run service of the keyforge.cards and mklv.tech accounts (login.keyforge.cards, login.mklv.tech and admin.keyforge.cards)"
+  description = "Cloud Run service of the keyforge.cards and mklv.tech accounts (login.keyforge.cards, admin.keyforge.cards, login.mklv.tech and admin.mklv.tech)"
   id          = "gcp-apps-login"
   tags        = ["google", "google-beta", "postgresql", "sops"]
 
