@@ -1,4 +1,5 @@
-# SES for the sign-in emails of login.keyforge.cards.
+# SES for the sign-in emails of login.keyforge.cards. The sender of
+# login.mklv.tech is in mklv.tf.
 #
 # The login service sends one kind of email: a sign-in link that a person
 # asked for. It sends from login@mail.keyforge.cards. A subdomain keeps the
@@ -205,19 +206,20 @@ resource "aws_iam_role" "login" {
   path                 = "/service/"
 }
 
-# Least privilege: send only, only through this identity and this
-# configuration set, and only from login@mail.keyforge.cards.
+# Least privilege: send only, only through the identities of the two domains
+# and this configuration set, and only from their two login addresses.
 data "aws_iam_policy_document" "send" {
   statement {
     actions = ["ses:SendEmail", "ses:SendRawEmail"]
     resources = [
       aws_sesv2_email_identity.mail.arn,
+      aws_sesv2_email_identity.mklv.arn,
       aws_sesv2_configuration_set.login.arn,
     ]
 
     condition {
       test     = "StringEquals"
-      values   = [local.from_address]
+      values   = [local.from_address, local.mklv_from_address]
       variable = "ses:FromAddress"
     }
   }
