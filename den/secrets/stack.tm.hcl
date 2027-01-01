@@ -14,7 +14,6 @@ stack {
     "/gcp/apps/keyforge-cards",
     "/gcp/apps/keyforge-data",
     "/gcp/apps/kestrel",
-    "/gcp/apps/tasks",
     "/tailscale/tailnet",
   ]
 }
