@@ -8,7 +8,7 @@
 #   crawler on den writes them. The decks site reads deck_delta and adds rows
 #   to deck_refresh.
 # - The mklv-keyforge-data bucket holds derived data, such as the deck index
-#   that `kfdata build-index` builds on den every hour.
+#   that `kfdata build-index` builds on den every day.
 #
 # See keyforge-data/docs/adr/0009-deck-catalog-is-an-in-memory-roaring-index.md.
 

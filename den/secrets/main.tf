@@ -242,7 +242,7 @@ resource "google_storage_bucket_iam_member" "keyforge_data_writes_raw" {
 }
 
 # The bucket belongs to the keyforge-data stack. `kfdata build-index` writes
-# the deck index there every hour. objectAdmin, because the build replaces
+# the deck index there every day. objectAdmin, because the build replaces
 # manifest.json and deletes the old snapshots.
 resource "google_storage_bucket_iam_member" "keyforge_data_writes_derived" {
   bucket = "mklv-keyforge-data"
@@ -252,7 +252,7 @@ resource "google_storage_bucket_iam_member" "keyforge_data_writes_derived" {
 
 # The bucket belongs to the keyforge-cards stack. `kfdata publish-locales`
 # writes the language files, data/locales.json and the card images of each
-# language there every hour. `kfdata build-index` writes the copies of the
+# language there every day. `kfdata build-index` writes the copies of the
 # accolade images to images/accolades/ (keyforge-data ADR 0014). objectUser,
 # because the run replaces data/locales.json. The condition keeps the
 # account out of the other paths of the public bucket.
