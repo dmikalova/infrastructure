@@ -26,7 +26,7 @@ it.** Cloud DNS stops answering for a domain after its cutover.
   Integrity Check and the security level are off, and no rule uses a
   managed challenge. Crawlers may read a site. Only a crawler that hits it
   over and over is stopped.
-- **The edge runs the origin's gate.** A free redirect rule repeats `gated()`
+- **The edge runs the origin's gate.** A free redirect rule repeats the gate
   of keyforge-decks and sends the request to `/_gate`, with the request URL
   after a `#`. The fragment never reaches a server, so a cache rule keeps one
   copy of `/_gate` at each location and Cloud Run is not asked. The page sets

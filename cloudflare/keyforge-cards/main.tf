@@ -93,12 +93,13 @@ module "zone" {
 
 # Bot rule for decks.keyforge.cards
 #
-# keyforge-decks answers a search page with a small page that sets the
-# kf_decks_js cookie and reloads, unless the request already has a cookie. Its
-# `gated` in internal/server/gate.go decides. A crawler with thousands of IPs
-# runs no scripts, so it stops at that page, but each 403 still woke Cloud Run.
+# keyforge-decks answers a search page with a small page that sets the mk_js
+# cookie and reloads, unless the request already has a cookie. The gate
+# package of mklv-ui does the check, and `gateLevel` in internal/server/gate.go
+# of keyforge-decks picks the pages. A crawler with thousands of IPs runs no
+# scripts, so it stops at that page, but each 403 still woke Cloud Run.
 #
-# These rules run the same check at the edge. A request that `gated` would
+# These rules run the same check at the edge. A request that the gate would
 # stop gets a 302 to /_gate, with its own URL after the "#". The fragment
 # never reaches a server, so every request asks the edge for the same
 # /_gate, and a cache rule answers it. Cloud Run sees one request per
@@ -110,6 +111,7 @@ module "zone" {
 # Link preview bots pass, so a shared search keeps its preview.
 
 locals {
+  # The PreviewAgents of the gate package of mklv-ui.
   preview_agents = [
     "discordbot", "slackbot", "twitterbot", "facebookexternalhit", "telegrambot",
     "whatsapp", "linkedinbot", "redditbot", "mastodon", "bluesky", "skypeuripreview",
@@ -123,7 +125,7 @@ locals {
     "http.request.method in {\"GET\" \"HEAD\"}",
     "(http.request.uri.path eq \"/\" or (starts_with(http.request.uri.path, \"/d/\") and not ends_with(http.request.uri.path, \"/status\") and not http.request.uri.path contains \"/card/\" and not http.request.uri.path contains \"/decklist.\"))",
     "(http.request.uri.query contains \"q=\" or http.request.uri.query contains \"sort=\")",
-    "not http.cookie contains \"kf_decks_js=\"",
+    "not http.cookie contains \"mk_js=\"",
     "not http.cookie contains \"kf_session=\"",
     "not (${join(" or ", [for a in local.preview_agents : "lower(http.user_agent) contains \"${a}\""])})",
   ])
