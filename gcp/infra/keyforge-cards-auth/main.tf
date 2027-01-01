@@ -1,8 +1,8 @@
 # keyforge.cards auth project
 #
 # Google allows one consent screen per project. mklv-infrastructure keeps
-# the mklv.tech brand for the Gmail client of email-unsubscribe, so the
-# Google sign-in of login.keyforge.cards has its own project (ADR 0013).
+# the mklv.tech brand, so the Google sign-in of login.keyforge.cards has its
+# own project (ADR 0013).
 #
 # The project holds only the consent screen and the Web OAuth client. No
 # API manages those, so a person makes them in the console, and the client

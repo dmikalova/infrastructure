@@ -47,3 +47,9 @@ Web OAuth client of login.keyforge.cards.**
 - The consent screen is not in code. The login repo `docs/setup.md` lists
   its settings.
 - A second keyforge.cards OAuth client goes in this project.
+
+## Amendment (2027-01-01): email-unsubscribe is gone
+
+The service, the data and the OAuth client of email-unsubscribe are gone. The
+decision stays: `mklv-infrastructure` keeps the mklv.tech brand, and
+keyforge.cards keeps its own project.
