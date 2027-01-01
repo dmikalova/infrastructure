@@ -135,6 +135,10 @@ module "cloud_run" {
     # Turns on the second domain. The Google and Discord clients need the
     # redirect URIs of this host first (login docs/setup.md).
     MKLV_BASE_URL = "https://${local.mklv_host}"
+
+    # Turns on the email sign-in of the second domain. aws/apps/login makes
+    # the sender.
+    MKLV_MAIL_FROM = "mklv.tech <login@mail.mklv.tech>"
   }
 
   secrets = {
