@@ -132,7 +132,7 @@ module "cloud_run" {
   env_vars = {
     # The sites that keep account data. The service exports and deletes
     # that data with the account (login ADR 0004).
-    ACCOUNT_DATA_SITES = "decks=https://decks.keyforge.cards,codex=https://codex.keyforge.cards"
+    ACCOUNT_DATA_SITES = "decks=https://decks.keyforge.cards,codex=https://codex.keyforge.cards,tasks=https://tasks.mklv.tech"
     INBOX_SENDERS      = local.inbox_senders
 
     # Turns on the second domain. The Google and Discord clients need the

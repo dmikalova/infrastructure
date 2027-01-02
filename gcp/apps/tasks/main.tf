@@ -37,43 +37,6 @@ module "app_database" {
   supabase_region      = module.supabase_config.values.region
 }
 
-# API tokens
-#
-# The agent token reads and changes the projects that agents can see. The owner
-# token also reaches the personal projects (tasks ADR 0002). No person chose
-# them, so tofu makes them. den gives the agent token to the Paseo containers.
-# Only the user holds the owner token: read it from the tasks-owner secret.
-
-resource "random_password" "agent_token" {
-  length  = 48
-  special = false
-}
-
-resource "random_password" "owner_token" {
-  length  = 48
-  special = false
-}
-
-module "agent_secret" {
-  source = "${local.modules_dir}/gcp/secret-manager-project-secret"
-
-  project_id = local.project_id
-  secret_id  = "${local.app_name}-agent"
-  data = {
-    TASKS_AGENT_TOKEN = random_password.agent_token.result
-  }
-}
-
-module "owner_secret" {
-  source = "${local.modules_dir}/gcp/secret-manager-project-secret"
-
-  project_id = local.project_id
-  secret_id  = "${local.app_name}-owner"
-  data = {
-    TASKS_OWNER_TOKEN = random_password.owner_token.result
-  }
-}
-
 # Cloud Run
 
 module "cloud_run" {
@@ -89,7 +52,11 @@ module "cloud_run" {
     # transaction pooler.
     DATABASE_URL_SESSION     = module.app_database.database_url_session
     DATABASE_URL_TRANSACTION = module.app_database.database_url_transaction
-    TASKS_AGENT_TOKEN        = random_password.agent_token.result
-    TASKS_OWNER_TOKEN        = random_password.owner_token.result
+  }
+
+  env_vars = {
+    # The login service exports and deletes the data of an account (login ADR
+    # 0004). Only its service account may call those endpoints.
+    ACCOUNT_DATA_CALLERS = "login-run@${local.project_id}.iam.gserviceaccount.com"
   }
 }
